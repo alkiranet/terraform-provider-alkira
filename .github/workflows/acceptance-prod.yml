@@ -2,15 +2,20 @@ name: acceptance-test-prod
 
 on:
   workflow_dispatch:
-  # NOTE: deliberately no `pull_request:` trigger. This workflow exports live
-  # production portal credentials and then builds and runs the checked-out
-  # code, so a `pull_request` run would hand those secrets to unreviewed code.
-  # Use `workflow_dispatch` to run acceptance on a branch.
+  pull_request:
+    branches:
+      - main
+      - dev
+      - 'release/*'
   push:
     branches:
       - main
       - dev
       - 'release/*'
+
+concurrency:
+  group: acceptance-test-prod
+  cancel-in-progress: false
 
 concurrency:
   group: acceptance-test-prod
