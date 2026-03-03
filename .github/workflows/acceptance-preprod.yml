@@ -17,13 +17,12 @@ concurrency:
   group: acceptance-test-preprod
   cancel-in-progress: false
 
-concurrency:
-  group: acceptance-test-preprod
-  # false is deliberate: a live terraform apply/destroy against preprod must run to completion
-  # rather than be cancelled mid-flight. Consequence: consecutive pushes queue as separate
-  # pending approvals instead of superseding one another. Reviewers should approve the
-  # newest queued run and dismiss the rest, or an old run may apply against a stale commit.
-  cancel-in-progress: false
+env:
+  ALKIRA_PORTAL:   ${{ secrets.PREPROD_TERRAFORM_PORTAL }}
+  ALKIRA_USERNAME: ${{ secrets.PREPROD_TERRAFORM_USERNAME }}
+  ALKIRA_PASSWORD: ${{ secrets.PREPROD_TERRAFORM_PASSWORD }}
+  ALKIRA_CXP:      "US-WEST-1"
+  ALKIRA_API_SERIALIZATION_ENABLED:    "true"
 
 jobs:
   acceptance-test-preprod:
