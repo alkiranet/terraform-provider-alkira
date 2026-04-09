@@ -232,7 +232,7 @@ func (es *endpointSharding) Close() {
 func (es *endpointSharding) ExitIdle() {
 	es.childMu.Lock()
 	defer es.childMu.Unlock()
-	for _, bw := range es.children.Load().All() {
+	for _, bw := range es.children.Load().Values() {
 		if !bw.isClosed {
 			bw.child.ExitIdle()
 		}

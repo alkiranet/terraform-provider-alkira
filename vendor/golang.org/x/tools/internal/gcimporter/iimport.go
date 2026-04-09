@@ -575,7 +575,7 @@ func (r *importReader) obj(pkg *types.Package, name string) {
 			tparams = r.tparamList()
 		}
 		typ := r.typ()
-		obj := aliases.New(pos, pkg, name, typ, tparams)
+		obj := aliases.NewAlias(r.p.aliases, pos, pkg, name, typ, tparams)
 		markBlack(obj) // workaround for golang/go#69912
 		r.declare(obj)
 
@@ -615,10 +615,6 @@ func (r *importReader) obj(pkg *types.Package, name string) {
 			for n := r.uint64(); n > 0; n-- {
 				mpos := r.pos()
 				mname := r.ident()
-				var tpars []*types.TypeParam
-				if r.p.version >= iexportVersionGenericMethods && r.bool() {
-					tpars = r.tparamList()
-				}
 				recv := r.param(pkg)
 
 				// If the receiver has any targs, set those as the
@@ -633,7 +629,8 @@ func (r *importReader) obj(pkg *types.Package, name string) {
 						rparams[i] = types.Unalias(targs.At(i)).(*types.TypeParam)
 					}
 				}
-				msig := r.signature(pkg, recv, rparams, tpars)
+				msig := r.signature(pkg, recv, rparams, nil)
+
 				named.AddMethod(types.NewFunc(mpos, pkg, mname, msig))
 			}
 		}

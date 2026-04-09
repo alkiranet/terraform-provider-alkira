@@ -36,9 +36,6 @@ import (
 	"golang.org/x/net/http2"
 	"golang.org/x/net/http2/hpack"
 	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/internal/envconfig"
-	imem "google.golang.org/grpc/internal/mem"
-	"google.golang.org/grpc/internal/transport/readyreader"
 	"google.golang.org/grpc/mem"
 )
 
@@ -307,7 +304,7 @@ type bufWriter struct {
 	err       error
 }
 
-func newBufWriter(conn io.Writer, batchSize int, pool *imem.SimpleBufferPool) *bufWriter {
+func newBufWriter(conn io.Writer, batchSize int, pool *sync.Pool) *bufWriter {
 	w := &bufWriter{
 		batchSize: batchSize,
 		conn:      conn,
@@ -410,20 +407,8 @@ type framer struct {
 	errDetail error
 }
 
-var ioBufferPoolMap = make(map[int]*imem.SimpleBufferPool)
-var ioBufferMutex sync.Mutex
-
-func bufferedReader(r io.Reader, bufSize int) io.Reader {
-	if bufSize <= 0 {
-		return r
-	}
-	if envconfig.EnableHTTPFramerReadBufferPooling {
-		if rr := readyreader.NewNonBlocking(r); rr != nil {
-			readPool := ioBufferPool(bufSize)
-			return readyreader.NewBuffered(rr, bufSize, readPool)
-		}
-	}
-	return bufio.NewReaderSize(r, bufSize)
+func (df *parsedDataFrame) StreamEnded() bool {
+	return df.FrameHeader.Flags.Has(http2.FlagDataEndStream)
 }
 
 func newFramer(conn io.ReadWriter, writeBufferSize, readBufferSize int, sharedWriteBuffer bool, maxHeaderListSize uint32, memPool mem.BufferPool) *framer {
@@ -591,10 +576,10 @@ func (df *parsedDataFrame) Header() http2.FrameHeader {
 	return df.FrameHeader
 }
 
-func ioBufferPool(size int) *imem.SimpleBufferPool {
-	ioBufferMutex.Lock()
-	defer ioBufferMutex.Unlock()
-	pool, ok := ioBufferPoolMap[size]
+func getWriteBufferPool(size int) *sync.Pool {
+	writeBufferMutex.Lock()
+	defer writeBufferMutex.Unlock()
+	pool, ok := writeBufferPoolMap[size]
 	if ok {
 		return pool
 	}
