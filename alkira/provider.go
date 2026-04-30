@@ -33,7 +33,6 @@ func Provider() *schema.Provider {
 					"then `api_key` must have a value.",
 				Type:        schema.TypeString,
 				Optional:    true,
-				Sensitive:   true,
 				Deprecated:  "Use `api_key` instead. Username/password authentication will be removed in a future major release.",
 				DefaultFunc: envDefaultFunc("ALKIRA_PASSWORD"),
 			},
