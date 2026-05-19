@@ -2,7 +2,7 @@
 page_title: "alkira_connector_prisma_sdwan Resource - terraform-provider-alkira"
 subcategory: ""
 description: |-
-  Manage Prisma SD-WAN Connector.
+  Manage Prisma SD-WAN Connector
 ---
 
 # alkira_connector_prisma_sdwan (Resource)
@@ -61,7 +61,7 @@ resource "alkira_connector_prisma_sdwan" "test1" {
 - `description` (String) The description of the connector.
 - `enabled` (Boolean) Is the connector enabled. Default is `true`.
 - `group` (String) The group of the connector.
-- `scale_group_id` (String) The ID of the scale group associated with the connector. Can only be set at create time and cannot be changed after provisioning.
+- `scale_group_id` (String) The ID of the scale group associated with the connector.
 - `tunnel_protocol` (String) The tunnel protocol. It could be either `IPSEC` or `GRE`. Default value is `IPSEC`.
 
 ### Read-Only
@@ -83,7 +83,6 @@ Required:
 Read-Only:
 
 - `id` (Number) The ID of the instance.
-
 
 <a id="nestedblock--target_segment"></a>
 ### Nested Schema for `target_segment`
