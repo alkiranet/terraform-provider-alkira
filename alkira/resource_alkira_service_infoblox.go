@@ -233,9 +233,8 @@ func resourceAlkiraInfoblox() *schema.Resource {
 							Description: "The password associated with the " +
 								"infoblox instance. Not used for `NIOS_X` " +
 								"platform instances.",
-							Type:      schema.TypeString,
-							Sensitive: true,
-							Optional:  true,
+							Type:     schema.TypeString,
+							Optional: true,
 						},
 						"platform": {
 							Description: "The platform type of the Infoblox " +
@@ -245,11 +244,6 @@ func resourceAlkiraInfoblox() *schema.Resource {
 								"(enforced at plan time).",
 							Type:     schema.TypeString,
 							Optional: true,
-							// Computed: the backend defaults this to NIOS when the
-							// config omits it and returns that value on Read. Without
-							// Computed the plan compares an empty config against a
-							// "NIOS" state on every run and never converges.
-							Computed: true,
 							ValidateFunc: validation.StringInSlice([]string{
 								"NIOS", "NIOS_X"}, false),
 						},
@@ -340,7 +334,6 @@ func resourceAlkiraInfoblox() *schema.Resource {
 					"`NIOS`; **omit for a `NIOS_X`-only service** (the server " +
 					"rejects shared secret for NIOS-X-only).",
 				Type:         schema.TypeString,
-				Sensitive:    true,
 				Optional:     true,
 				ValidateFunc: validation.StringIsNotEmpty,
 			},
@@ -575,12 +568,13 @@ func generateInfobloxRequest(d *schema.ResourceData, m interface{}) (*alkira.Ser
 	gmSet := d.Get("grid_master").([]interface{})
 	var gridMaster *alkira.InfobloxGridMaster
 	if niosxOnly {
-		// Send name only; no ip and no credential ids. TPS rejects a
+		// Send name/external only — no ip and no credential ids; TPS rejects a
 		// NIOS-X-only service whose gridMaster carries any of those.
 		gridMaster = &alkira.InfobloxGridMaster{}
 		if len(gmSet) == 1 {
 			cfg := gmSet[0].(map[string]interface{})
 			gridMaster.Name, _ = cfg["name"].(string)
+			gridMaster.External, _ = cfg["external"].(bool)
 		}
 	} else {
 		gridMaster, err = expandInfobloxGridMaster(gmSet, infobloxCredentialId, m)
