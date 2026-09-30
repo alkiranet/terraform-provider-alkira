@@ -209,14 +209,7 @@ func resourcePolicyNatRead(ctx context.Context, d *schema.ResourceData, m interf
 		}}
 	}
 
-	d.Set("name", policy.Name)
-	d.Set("description", policy.Description)
-	d.Set("type", policy.Type)
-	d.Set("included_group_ids", policy.IncludedGroups)
-	d.Set("excluded_group_ids", policy.ExcludedGroups)
-	d.Set("nat_rule_ids", policy.NatRuleIds)
-	d.Set("category", policy.Category)
-	d.Set("allow_overlapping_translated_source_addresses", policy.AllowOverlappingTranslatedPrefixes)
+	setNatPolicyFields(d, policy)
 
 	// Get segment
 	segmentId, err := getSegmentIdByName(policy.Segment, m)
