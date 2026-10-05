@@ -575,13 +575,12 @@ func generateInfobloxRequest(d *schema.ResourceData, m interface{}) (*alkira.Ser
 	gmSet := d.Get("grid_master").([]interface{})
 	var gridMaster *alkira.InfobloxGridMaster
 	if niosxOnly {
-		// Send name/external only — no ip and no credential ids; TPS rejects a
+		// Send name only; no ip and no credential ids. TPS rejects a
 		// NIOS-X-only service whose gridMaster carries any of those.
 		gridMaster = &alkira.InfobloxGridMaster{}
 		if len(gmSet) == 1 {
 			cfg := gmSet[0].(map[string]interface{})
 			gridMaster.Name, _ = cfg["name"].(string)
-			gridMaster.External, _ = cfg["external"].(bool)
 		}
 	} else {
 		gridMaster, err = expandInfobloxGridMaster(gmSet, infobloxCredentialId, m)
