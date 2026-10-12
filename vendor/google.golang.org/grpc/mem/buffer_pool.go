@@ -59,10 +59,6 @@ func init() {
 	internal.SetDefaultBufferPool = func(pool BufferPool) {
 		defaultBufferPool = pool
 	}
-
-	internal.SetDefaultBufferPool = func(pool BufferPool) {
-		defaultBufferPool = pool
-	}
 }
 
 // DefaultBufferPool returns the current default buffer pool. It is a BufferPool

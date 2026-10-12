@@ -49,13 +49,6 @@ type ClientStream struct {
 
 	// Non-pointer fields are at the end to optimize GC allocations.
 
-	headerChan chan struct{} // closed to indicate the end of header metadata.
-	header     metadata.MD   // the received header metadata
-
-	status *status.Status // the status error received from the server
-
-	// Non-pointer fields are at the end to optimize GC allocations.
-
 	// headerValid indicates whether a valid header was received.  Only
 	// meaningful after headerChan is closed (always call waitOnHeader() before
 	// reading its value).
