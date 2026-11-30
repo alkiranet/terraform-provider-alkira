@@ -130,11 +130,6 @@ func resourceAlkiraConnectorMultiCloudGateway() *schema.Resource {
 							Type:        schema.TypeInt,
 							Computed:    true,
 						},
-						"lumen_connection_id": {
-							Description: "The id of this instance's Lumen underlay, the Lumen object that carries its connection.",
-							Type:        schema.TypeString,
-							Computed:    true,
-						},
 					},
 				},
 			},

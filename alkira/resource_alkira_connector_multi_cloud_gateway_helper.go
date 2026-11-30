@@ -98,11 +98,10 @@ func flattenConnectorMultiCloudGatewayInstances(instances []alkira.ConnectorMult
 	result := make([]map[string]interface{}, len(instances))
 	for i, in := range instances {
 		result[i] = map[string]interface{}{
-			"id":                  in.Id,
-			"name":                in.Name,
-			"on_ramp_region":      in.OnRampRegion,
-			"bandwidth_in_mbps":   in.BandwidthInMbps,
-			"lumen_connection_id": in.LumenConnectionId,
+			"id":                in.Id,
+			"name":              in.Name,
+			"on_ramp_region":    in.OnRampRegion,
+			"bandwidth_in_mbps": in.BandwidthInMbps,
 		}
 	}
 	return result

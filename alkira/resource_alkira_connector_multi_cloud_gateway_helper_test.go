@@ -19,12 +19,12 @@ func toInterfaceSlice(in []map[string]interface{}) []interface{} {
 // TestExpandFlattenInstances: a round-trip through flatten (API -> state) and back through
 // instanceIdsByName/expand (state -> request) keeps each instance's id by name, carries
 // on_ramp_region through (it is sent on every request, not read-only), and the computed
-// bandwidth_in_mbps and lumen_connection_id survive being stored in state.
+// bandwidth_in_mbps survives being stored in state.
 func TestExpandFlattenInstances(t *testing.T) {
 	r := resourceAlkiraConnectorMultiCloudGateway()
 	instances := []alkira.ConnectorMultiCloudGatewayInstance{
-		{Id: 1, Name: "a", OnRampRegion: "us-east-1 - US East (N. Virginia) - Reston", BandwidthInMbps: 1000, LumenConnectionId: "lumen-1"},
-		{Id: 2, Name: "b", OnRampRegion: "us-east-1 - US East (N. Virginia) - Ashburn 100G", BandwidthInMbps: 2000, LumenConnectionId: "lumen-2"},
+		{Id: 1, Name: "a", OnRampRegion: "us-east-1 - US East (N. Virginia) - Reston", BandwidthInMbps: 1000},
+		{Id: 2, Name: "b", OnRampRegion: "us-east-1 - US East (N. Virginia) - Ashburn 100G", BandwidthInMbps: 2000},
 	}
 	flattened := flattenConnectorMultiCloudGatewayInstances(instances)
 
@@ -36,7 +36,7 @@ func TestExpandFlattenInstances(t *testing.T) {
 
 	for i, want := range instances {
 		got := stored[i].(map[string]interface{})
-		if got["bandwidth_in_mbps"] != want.BandwidthInMbps || got["on_ramp_region"] != want.OnRampRegion || got["lumen_connection_id"] != want.LumenConnectionId {
+		if got["bandwidth_in_mbps"] != want.BandwidthInMbps || got["on_ramp_region"] != want.OnRampRegion {
 			t.Fatalf("fields lost in state round-trip: %#v", got)
 		}
 	}
@@ -119,7 +119,7 @@ func TestOrderInstancesByPriorState(t *testing.T) {
 // config's on_ramp_region (it is not read-only), and sends no other read-only field.
 func TestUpdateSendsInstanceIds(t *testing.T) {
 	ids := instanceIdsByName(toInterfaceSlice([]map[string]interface{}{
-		{"name": "a", "id": 1, "bandwidth_in_mbps": 1000, "on_ramp_region": "us-east-1 - US East (N. Virginia) - Reston", "lumen_connection_id": "lumen-1"},
+		{"name": "a", "id": 1, "bandwidth_in_mbps": 1000, "on_ramp_region": "us-east-1 - US East (N. Virginia) - Reston"},
 	}))
 	in := toInterfaceSlice([]map[string]interface{}{{"name": "a", "on_ramp_region": "us-east-1 - US East (N. Virginia) - Ashburn 100G"}})
 	out := expandConnectorMultiCloudGatewayInstances(in, ids)
