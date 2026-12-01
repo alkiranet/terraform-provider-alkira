@@ -19,7 +19,6 @@ type ConnectorMultiCloudGateway struct {
 	ConfigStatus        string                                    `json:"configStatus,omitempty"`    // RESPONSE ONLY
 	ImplicitGroupId     int                                       `json:"implicitGroupId,omitempty"` // RESPONSE ONLY
 	MultiCloudGatewayId int                                       `json:"multiCloudGatewayId"`
-	LoopbackPrefix      string                                    `json:"loopbackPrefix"`
 	SegmentOptions      []ConnectorMultiCloudGatewaySegmentOption `json:"segmentOptions"`
 	Instances           []ConnectorMultiCloudGatewayInstance      `json:"instances"`
 }
@@ -31,11 +30,10 @@ type ConnectorMultiCloudGatewaySegmentOption struct {
 }
 
 type ConnectorMultiCloudGatewayInstance struct {
-	Id                int    `json:"id,omitempty"` // sent back on PUT to keep an existing instance
-	Name              string `json:"name"`
-	OnRampRegion      string `json:"onRampRegion"`
-	BandwidthInMbps   int    `json:"bandwidthInMbps,omitempty"`   // RESPONSE ONLY
-	LumenConnectionId string `json:"lumenConnectionId,omitempty"` // RESPONSE ONLY
+	Id              int    `json:"id,omitempty"` // sent back on PUT to keep an existing instance
+	Name            string `json:"name"`
+	OnRampRegion    string `json:"onRampRegion"`
+	BandwidthInMbps int    `json:"bandwidthInMbps,omitempty"` // RESPONSE ONLY
 }
 
 // NewConnectorMultiCloudGateway new Multi-Cloud Gateway connector

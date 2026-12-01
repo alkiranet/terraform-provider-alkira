@@ -22,7 +22,6 @@ resource "alkira_connector_multi_cloud_gateway" "example" {
   cxp                    = "US-WEST"
   group                  = alkira_group.group1.name
   multi_cloud_gateway_id = alkira_multi_cloud_gateway.example.id
-  loopback_prefix        = "10.30.0.0/26"
 
   segment_options {
     segment_id               = alkira_segment.segment1.id
@@ -49,7 +48,6 @@ resource "alkira_connector_multi_cloud_gateway" "example" {
 
 - `cxp` (String) CXP where the connector is provisioned. Only AWS CXPs support a Multi-Cloud Gateway connector.
 - `instance` (Block List, Min: 1) Instances of the connector. On update, a block is matched to its stored instance by `name`; a renamed block is treated as a new instance and the old one is removed. (see [below for nested schema](#nestedblock--instance))
-- `loopback_prefix` (String) A free /26 of the gateway's loopback pool, used for tunnel endpoints.
 - `multi_cloud_gateway_id` (Number) ID of the `alkira_multi_cloud_gateway` this connector attaches to. The gateway must be `PROVISIONED`.
 - `name` (String) Name of the connector.
 - `segment_options` (Block List, Min: 1, Max: 1) Segment options for the connector. Exactly one block. (see [below for nested schema](#nestedblock--segment_options))

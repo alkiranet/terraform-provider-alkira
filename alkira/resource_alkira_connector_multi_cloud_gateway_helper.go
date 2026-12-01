@@ -150,7 +150,6 @@ func generateConnectorMultiCloudGatewayRequest(d *schema.ResourceData, m interfa
 		Enabled:             d.Get("enabled").(bool),
 		BillingTags:         convertTypeSetToIntList(d.Get("billing_tag_ids").(*schema.Set)),
 		MultiCloudGatewayId: d.Get("multi_cloud_gateway_id").(int),
-		LoopbackPrefix:      d.Get("loopback_prefix").(string),
 		SegmentOptions:      segmentOptions,
 		Instances:           expandConnectorMultiCloudGatewayInstances(new.([]interface{}), ids),
 	}, nil
@@ -169,7 +168,6 @@ func setConnectorMultiCloudGateway(d *schema.ResourceData, connector *alkira.Con
 	d.Set("enabled", connector.Enabled)
 	d.Set("billing_tag_ids", connector.BillingTags)
 	d.Set("multi_cloud_gateway_id", connector.MultiCloudGatewayId)
-	d.Set("loopback_prefix", connector.LoopbackPrefix)
 	d.Set("implicit_group_id", connector.ImplicitGroupId)
 	if err := d.Set("segment_options", segmentOptions); err != nil {
 		return diag.FromErr(err)
