@@ -42,7 +42,7 @@ func TestConnectorMultiCloudGatewayReadSetsOnRampRegion(t *testing.T) {
 	d.SetId("42")
 
 	connectorJSON := `{"id":42,"name":"test","cxp":"US-WEST","size":"SMALL","enabled":true,` +
-		`"multiCloudGatewayId":1,"loopbackPrefix":"10.0.0.0/26",` +
+		`"multiCloudGatewayId":1,` +
 		`"segmentOptions":[{"segmentName":"segment1"}],` +
 		`"instances":[{"id":1,"name":"a","onRampRegion":"us-east-1 - US East (N. Virginia) - Reston"},` +
 		`{"id":2,"name":"b","onRampRegion":"us-east-1 - US East (N. Virginia) - Ashburn 100G"}]}`
@@ -91,7 +91,6 @@ func TestConnectorMultiCloudGatewayUpdateRemovesInstance(t *testing.T) {
 		"cxp":                    "US-WEST",
 		"size":                   "SMALL",
 		"multi_cloud_gateway_id": 1,
-		"loopback_prefix":        "10.0.0.0/26",
 		"segment_options": []interface{}{
 			map[string]interface{}{"segment_id": "1"},
 		},
@@ -109,7 +108,6 @@ func TestConnectorMultiCloudGatewayUpdateRemovesInstance(t *testing.T) {
 		"cxp":                    "US-WEST",
 		"size":                   "SMALL",
 		"multi_cloud_gateway_id": 1,
-		"loopback_prefix":        "10.0.0.0/26",
 		"segment_options": []interface{}{
 			map[string]interface{}{"segment_id": "1"},
 		},
@@ -120,7 +118,7 @@ func TestConnectorMultiCloudGatewayUpdateRemovesInstance(t *testing.T) {
 	}
 
 	connectorJSON := `{"id":42,"name":"test","cxp":"US-WEST","size":"SMALL","enabled":true,` +
-		`"multiCloudGatewayId":1,"loopbackPrefix":"10.0.0.0/26",` +
+		`"multiCloudGatewayId":1,` +
 		`"segmentOptions":[{"segmentName":"segment1"}],` +
 		`"instances":[{"id":1,"name":"a"},{"id":3,"name":"c"}]}`
 
