@@ -63,6 +63,13 @@ func resourceAlkiraConnectorMultiCloudGateway() *schema.Resource {
 				ForceNew:    true,
 				Description: "ID of the `alkira_multi_cloud_gateway` this connector attaches to. The gateway must be `PROVISIONED`.",
 			},
+			"loopback_prefix": {
+				Type:         schema.TypeString,
+				Required:     true,
+				ForceNew:     true,
+				ValidateFunc: validation.IsCIDRNetwork(26, 26),
+				Description:  "A free /26 of the gateway's loopback pool, used for tunnel endpoints.",
+			},
 			"billing_tag_ids": {
 				Type:        schema.TypeSet,
 				Optional:    true,

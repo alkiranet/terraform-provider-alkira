@@ -19,6 +19,7 @@ type ConnectorMultiCloudGateway struct {
 	ConfigStatus        string                                    `json:"configStatus,omitempty"`    // RESPONSE ONLY
 	ImplicitGroupId     int                                       `json:"implicitGroupId,omitempty"` // RESPONSE ONLY
 	MultiCloudGatewayId int                                       `json:"multiCloudGatewayId"`
+	LoopbackPrefix      string                                    `json:"loopbackPrefix"`
 	SegmentOptions      []ConnectorMultiCloudGatewaySegmentOption `json:"segmentOptions"`
 	Instances           []ConnectorMultiCloudGatewayInstance      `json:"instances"`
 }
