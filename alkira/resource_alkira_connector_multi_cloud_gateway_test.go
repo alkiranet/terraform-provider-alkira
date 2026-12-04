@@ -42,7 +42,7 @@ func TestConnectorMultiCloudGatewayReadSetsOnRampRegion(t *testing.T) {
 	d.SetId("42")
 
 	connectorJSON := `{"id":42,"name":"test","cxp":"US-WEST","size":"SMALL","enabled":true,` +
-		`"multiCloudGatewayId":1,` +
+		`"multiCloudGatewayId":1,"loopbackPrefix":"10.0.0.0/26",` +
 		`"segmentOptions":[{"segmentName":"segment1"}],` +
 		`"instances":[{"id":1,"name":"a","onRampRegion":"us-east-1 - US East (N. Virginia) - Reston"},` +
 		`{"id":2,"name":"b","onRampRegion":"us-east-1 - US East (N. Virginia) - Ashburn 100G"}]}`
@@ -61,6 +61,10 @@ func TestConnectorMultiCloudGatewayReadSetsOnRampRegion(t *testing.T) {
 
 	if diags := r.ReadContext(context.Background(), d, c); diags.HasError() {
 		t.Fatal(diags)
+	}
+
+	if got := d.Get("loopback_prefix"); got != "10.0.0.0/26" {
+		t.Errorf("loopback_prefix = %v, want 10.0.0.0/26", got)
 	}
 
 	want := map[string]string{"a": "us-east-1 - US East (N. Virginia) - Reston", "b": "us-east-1 - US East (N. Virginia) - Ashburn 100G"}
@@ -91,6 +95,7 @@ func TestConnectorMultiCloudGatewayUpdateRemovesInstance(t *testing.T) {
 		"cxp":                    "US-WEST",
 		"size":                   "SMALL",
 		"multi_cloud_gateway_id": 1,
+		"loopback_prefix":        "10.0.0.0/26",
 		"segment_options": []interface{}{
 			map[string]interface{}{"segment_id": "1"},
 		},
@@ -108,6 +113,7 @@ func TestConnectorMultiCloudGatewayUpdateRemovesInstance(t *testing.T) {
 		"cxp":                    "US-WEST",
 		"size":                   "SMALL",
 		"multi_cloud_gateway_id": 1,
+		"loopback_prefix":        "10.0.0.0/26",
 		"segment_options": []interface{}{
 			map[string]interface{}{"segment_id": "1"},
 		},
@@ -118,7 +124,7 @@ func TestConnectorMultiCloudGatewayUpdateRemovesInstance(t *testing.T) {
 	}
 
 	connectorJSON := `{"id":42,"name":"test","cxp":"US-WEST","size":"SMALL","enabled":true,` +
-		`"multiCloudGatewayId":1,` +
+		`"multiCloudGatewayId":1,"loopbackPrefix":"10.0.0.0/26",` +
 		`"segmentOptions":[{"segmentName":"segment1"}],` +
 		`"instances":[{"id":1,"name":"a"},{"id":3,"name":"c"}]}`
 
@@ -130,6 +136,9 @@ func TestConnectorMultiCloudGatewayUpdateRemovesInstance(t *testing.T) {
 			var body map[string]interface{}
 			if err := json.NewDecoder(req.Body).Decode(&body); err != nil {
 				t.Fatal(err)
+			}
+			if body["loopbackPrefix"] != "10.0.0.0/26" {
+				t.Fatalf("loopbackPrefix in PUT body = %v, want 10.0.0.0/26", body["loopbackPrefix"])
 			}
 			instances, ok := body["instances"].([]interface{})
 			if !ok || len(instances) != 2 {

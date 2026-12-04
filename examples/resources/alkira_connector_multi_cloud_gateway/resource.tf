@@ -5,6 +5,7 @@ resource "alkira_connector_multi_cloud_gateway" "example" {
   cxp                    = "US-WEST"
   group                  = alkira_group.group1.name
   multi_cloud_gateway_id = alkira_multi_cloud_gateway.example.id
+  loopback_prefix        = "10.30.0.0/26"
 
   segment_options {
     segment_id               = alkira_segment.segment1.id
