@@ -2,12 +2,12 @@
 page_title: "alkira_connector_meraki_sdwan Resource - terraform-provider-alkira"
 subcategory: ""
 description: |-
-  Manage Cisco Meraki SD-WAN Connector.
+  Manage Cisco Meraki SD-WAN Connector. (BETA)
 ---
 
 # alkira_connector_meraki_sdwan (Resource)
 
-Manage Cisco Meraki SD-WAN Connector.
+Manage Cisco Meraki SD-WAN Connector. (**BETA**)
 
 The connector is available only on Azure CXPs. Each instance is a vMX that
 needs an authentication token from the Meraki Dashboard. A token can be used

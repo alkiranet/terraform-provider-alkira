@@ -3,12 +3,12 @@
 page_title: "alkira_connector_meraki_sdwan Data Source - terraform-provider-alkira"
 subcategory: ""
 description: |-
-  Use this data source to get an existing Cisco Meraki SD-WAN connector.
+  Use this data source to get an existing Cisco Meraki SD-WAN connector. (BETA)
 ---
 
 # alkira_connector_meraki_sdwan (Data Source)
 
-Use this data source to get an existing Cisco Meraki SD-WAN connector.
+Use this data source to get an existing Cisco Meraki SD-WAN connector. (**BETA**)
 
 ## Example Usage
 
