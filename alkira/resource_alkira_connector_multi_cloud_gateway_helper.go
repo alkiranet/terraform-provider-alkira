@@ -67,29 +67,30 @@ func flattenConnectorMultiCloudGatewaySegmentOptions(options []alkira.ConnectorM
 	return result, nil
 }
 
-// instanceIdsByName maps each stored instance's name to its id, so an update can match a
-// config block to its stored instance by name instead of by list position.
-func instanceIdsByName(instances []interface{}) map[string]int {
+// instanceIdsByOnRampRegion maps each stored instance's on_ramp_region to its id, so an update
+// can match a config block to its stored instance by on-ramp, which is unique and never changes.
+func instanceIdsByOnRampRegion(instances []interface{}) map[string]int {
 	ids := make(map[string]int, len(instances))
 	for _, v := range instances {
 		cfg := v.(map[string]interface{})
 		if id, ok := cfg["id"].(int); ok && id != 0 {
-			ids[cfg["name"].(string)] = id
+			region, _ := cfg["on_ramp_region"].(string)
+			ids[region] = id
 		}
 	}
 	return ids
 }
 
 // expandConnectorMultiCloudGatewayInstances builds the request instances, carrying over the
-// stored id of any instance whose name is unchanged; a renamed or new instance gets no id, so
-// the backend treats it as new and removes the old one.
+// stored id of the instance on the same on_ramp_region, so a renamed block keeps its instance;
+// a block on an on-ramp not in state gets no id and is created as new.
 func expandConnectorMultiCloudGatewayInstances(in []interface{}, ids map[string]int) []alkira.ConnectorMultiCloudGatewayInstance {
 	instances := make([]alkira.ConnectorMultiCloudGatewayInstance, len(in))
 	for i, v := range in {
 		cfg := v.(map[string]interface{})
 		name := cfg["name"].(string)
 		onRampRegion, _ := cfg["on_ramp_region"].(string)
-		instances[i] = alkira.ConnectorMultiCloudGatewayInstance{Name: name, Id: ids[name], OnRampRegion: onRampRegion}
+		instances[i] = alkira.ConnectorMultiCloudGatewayInstance{Name: name, Id: ids[onRampRegion], OnRampRegion: onRampRegion}
 	}
 	return instances
 }
@@ -108,21 +109,24 @@ func flattenConnectorMultiCloudGatewayInstances(instances []alkira.ConnectorMult
 }
 
 // orderInstancesByPriorState reorders flattened instances to match the position each one has
-// in priorOrder (matched by name), appending any instance not found there at the end in API
+// in priorOrder (matched by on_ramp_region), appending any instance not found there at the end in API
 // order, so an API re-ordering of unchanged instances doesn't show as a permanent diff.
 func orderInstancesByPriorState(flattened []map[string]interface{}, priorOrder []interface{}) []map[string]interface{} {
 	position := make(map[string]int, len(priorOrder))
 	for i, v := range priorOrder {
 		cfg := v.(map[string]interface{})
-		position[cfg["name"].(string)] = i
+		region, _ := cfg["on_ramp_region"].(string)
+		position[region] = i
 	}
 
 	result := make([]map[string]interface{}, len(flattened))
 	copy(result, flattened)
 
 	sort.SliceStable(result, func(i, j int) bool {
-		pi, iOk := position[result[i]["name"].(string)]
-		pj, jOk := position[result[j]["name"].(string)]
+		ri, _ := result[i]["on_ramp_region"].(string)
+		rj, _ := result[j]["on_ramp_region"].(string)
+		pi, iOk := position[ri]
+		pj, jOk := position[rj]
 		if iOk && jOk {
 			return pi < pj
 		}
@@ -139,7 +143,7 @@ func generateConnectorMultiCloudGatewayRequest(d *schema.ResourceData, m interfa
 		return nil, err
 	}
 	old, new := d.GetChange("instance")
-	ids := instanceIdsByName(old.([]interface{}))
+	ids := instanceIdsByOnRampRegion(old.([]interface{}))
 
 	return &alkira.ConnectorMultiCloudGateway{
 		Name:                d.Get("name").(string),

@@ -9,8 +9,14 @@ description: |-
 
 {{ .Description | trimspace }}
 
-On update, an `instance` block is matched to its stored instance by `name`, not by its
-position in the list; a renamed block is treated as a new instance and the old one is removed.
+On update, an `instance` block is matched to its stored instance by `on_ramp_region`, not by its
+position in the list or its `name`. Renaming a block renames the instance in place and keeps its
+underlay, hosted connection and DX gateway. A block with an `on_ramp_region` not in state creates a
+new instance.
+
+Removing an instance block and adding a new one on the same `on_ramp_region` in a single apply is
+treated as an in-place update of the existing instance. To rebuild an instance, remove the block and
+apply, then add it back and apply again.
 
 ## Example Usage
 
