@@ -9,10 +9,10 @@ description: |-
 
 Manage a Multi-Cloud Gateway connector.
 
-On update, an `instance` block is matched to its stored instance by `on_ramp_region`, not by its
-position in the list or its `name`. Renaming a block renames the instance in place and keeps its
-underlay, hosted connection and DX gateway. A block with an `on_ramp_region` not in state creates a
-new instance, so changing an `on_ramp_region` replaces that instance.
+On update, an `instance` block is matched to its stored instance by `on_ramp_region` first, then,
+if that on-ramp is not in state, by `name`; position in the list does not matter. Renaming a block
+renames the instance in place and keeps its underlay, hosted connection and DX gateway. A block that
+matches neither is created as a new instance, so changing both `name` and `on_ramp_region` replaces it.
 
 Removing an instance block and adding a new one on the same `on_ramp_region` in a single apply is
 treated as an in-place update of the existing instance. To rebuild an instance, remove the block and
@@ -54,7 +54,7 @@ resource "alkira_connector_multi_cloud_gateway" "example" {
 ### Required
 
 - `cxp` (String) CXP where the connector is provisioned. Only AWS CXPs support a Multi-Cloud Gateway connector.
-- `instance` (Block List, Min: 1) Instances of the connector. On update, a block is matched to its stored instance by `on_ramp_region`, so renaming a block renames the instance in place. (see [below for nested schema](#nestedblock--instance))
+- `instance` (Block List, Min: 1) Instances of the connector. On update, a block is matched to its stored instance by `on_ramp_region`, then by `name`, so renaming a block renames the instance in place. (see [below for nested schema](#nestedblock--instance))
 - `loopback_prefix` (String) A free /26 of the gateway's loopback pool, used for tunnel endpoints.
 - `multi_cloud_gateway_id` (Number) ID of the `alkira_multi_cloud_gateway` this connector attaches to. The gateway must be `PROVISIONED`.
 - `name` (String) Name of the connector.

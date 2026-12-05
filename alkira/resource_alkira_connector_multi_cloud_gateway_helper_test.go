@@ -41,8 +41,7 @@ func TestExpandFlattenInstances(t *testing.T) {
 		}
 	}
 
-	ids := instanceIdsByOnRampRegion(stored)
-	out := expandConnectorMultiCloudGatewayInstances(stored, ids)
+	out := expandConnectorMultiCloudGatewayInstances(stored, stored)
 	want := []alkira.ConnectorMultiCloudGatewayInstance{
 		{Name: "a", Id: 1, OnRampRegion: "us-east-1 - US East (N. Virginia) - Reston"},
 		{Name: "b", Id: 2, OnRampRegion: "us-east-1 - US East (N. Virginia) - Ashburn 100G"},
@@ -69,8 +68,7 @@ func storedInstances() []interface{} {
 }
 
 func TestRenamedInstanceKeepsId(t *testing.T) {
-	ids := instanceIdsByOnRampRegion(storedInstances())
-	out := expandConnectorMultiCloudGatewayInstances(instanceBlocks([2]string{"a2", "r1"}, [2]string{"b", "r2"}, [2]string{"c", "r3"}), ids)
+	out := expandConnectorMultiCloudGatewayInstances(instanceBlocks([2]string{"a2", "r1"}, [2]string{"b", "r2"}, [2]string{"c", "r3"}), storedInstances())
 	want := []alkira.ConnectorMultiCloudGatewayInstance{
 		{Name: "a2", Id: 1, OnRampRegion: "r1"}, {Name: "b", Id: 2, OnRampRegion: "r2"}, {Name: "c", Id: 3, OnRampRegion: "r3"},
 	}
@@ -80,8 +78,7 @@ func TestRenamedInstanceKeepsId(t *testing.T) {
 }
 
 func TestNewOnRampGetsNoId(t *testing.T) {
-	ids := instanceIdsByOnRampRegion(storedInstances())
-	out := expandConnectorMultiCloudGatewayInstances(instanceBlocks([2]string{"a", "r1"}, [2]string{"d", "r4"}), ids)
+	out := expandConnectorMultiCloudGatewayInstances(instanceBlocks([2]string{"a", "r1"}, [2]string{"d", "r4"}), storedInstances())
 	want := []alkira.ConnectorMultiCloudGatewayInstance{{Name: "a", Id: 1, OnRampRegion: "r1"}, {Name: "d", Id: 0, OnRampRegion: "r4"}}
 	if !reflect.DeepEqual(out, want) {
 		t.Fatalf("got %#v, want %#v", out, want)
@@ -89,8 +86,7 @@ func TestNewOnRampGetsNoId(t *testing.T) {
 }
 
 func TestDeleteAndAddOnSameOnRampKeepsId(t *testing.T) {
-	ids := instanceIdsByOnRampRegion(storedInstances())
-	out := expandConnectorMultiCloudGatewayInstances(instanceBlocks([2]string{"b", "r2"}, [2]string{"c", "r3"}, [2]string{"x", "r1"}), ids)
+	out := expandConnectorMultiCloudGatewayInstances(instanceBlocks([2]string{"b", "r2"}, [2]string{"c", "r3"}, [2]string{"x", "r1"}), storedInstances())
 	if out[2].Id != 1 {
 		t.Fatalf("got id %d, want the existing instance's id 1 for the same on-ramp", out[2].Id)
 	}
@@ -118,6 +114,14 @@ func TestOrderInstancesByPriorState(t *testing.T) {
 		}
 	})
 
+	t.Run("on_ramp_change_same_name_keeps_order", func(t *testing.T) {
+		apiOrder := []map[string]interface{}{{"name": "b", "on_ramp_region": "r2"}, {"name": "a", "on_ramp_region": "r9"}}
+		got := orderInstancesByPriorState(apiOrder, prior)
+		if got[0]["name"] != "a" || got[1]["name"] != "b" {
+			t.Fatalf("got %#v, want instance a kept first", got)
+		}
+	})
+
 	t.Run("rename_keeps_order", func(t *testing.T) {
 		apiOrder := []map[string]interface{}{{"name": "b", "on_ramp_region": "r2"}, {"name": "a2", "on_ramp_region": "r1"}}
 		got := orderInstancesByPriorState(apiOrder, prior)
@@ -127,12 +131,40 @@ func TestOrderInstancesByPriorState(t *testing.T) {
 	})
 }
 
-func TestChangedOnRampGetsNoId(t *testing.T) {
-	ids := instanceIdsByOnRampRegion(toInterfaceSlice([]map[string]interface{}{
-		{"name": "a", "id": 1, "on_ramp_region": "r1"},
-	}))
-	out := expandConnectorMultiCloudGatewayInstances(instanceBlocks([2]string{"a", "r2"}), ids)
-	want := []alkira.ConnectorMultiCloudGatewayInstance{{Name: "a", Id: 0, OnRampRegion: "r2"}}
+func TestChangedOnRampSameNameKeepsId(t *testing.T) {
+	out := expandConnectorMultiCloudGatewayInstances(instanceBlocks([2]string{"a", "r9"}, [2]string{"b", "r2"}, [2]string{"c", "r3"}), storedInstances())
+	want := []alkira.ConnectorMultiCloudGatewayInstance{
+		{Name: "a", Id: 1, OnRampRegion: "r9"}, {Name: "b", Id: 2, OnRampRegion: "r2"}, {Name: "c", Id: 3, OnRampRegion: "r3"},
+	}
+	if !reflect.DeepEqual(out, want) {
+		t.Fatalf("got %#v, want %#v", out, want)
+	}
+}
+
+func TestChangedNameAndOnRampGetsNoId(t *testing.T) {
+	out := expandConnectorMultiCloudGatewayInstances(instanceBlocks([2]string{"a2", "r9"}), storedInstances())
+	want := []alkira.ConnectorMultiCloudGatewayInstance{{Name: "a2", Id: 0, OnRampRegion: "r9"}}
+	if !reflect.DeepEqual(out, want) {
+		t.Fatalf("got %#v, want %#v", out, want)
+	}
+}
+
+func TestNameFallbackCannotStealClaimedInstance(t *testing.T) {
+	// stored a is on r1; block "x" claims it by on-ramp, so block "a" on a new on-ramp must not also get id 1.
+	out := expandConnectorMultiCloudGatewayInstances(instanceBlocks([2]string{"a", "r9"}, [2]string{"x", "r1"}), storedInstances())
+	want := []alkira.ConnectorMultiCloudGatewayInstance{
+		{Name: "a", Id: 0, OnRampRegion: "r9"}, {Name: "x", Id: 1, OnRampRegion: "r1"},
+	}
+	if !reflect.DeepEqual(out, want) {
+		t.Fatalf("got %#v, want %#v", out, want)
+	}
+}
+
+func TestReorderedBlocksKeepIdWithOnRamp(t *testing.T) {
+	out := expandConnectorMultiCloudGatewayInstances(instanceBlocks([2]string{"c", "r3"}, [2]string{"a", "r1"}, [2]string{"b", "r2"}), storedInstances())
+	want := []alkira.ConnectorMultiCloudGatewayInstance{
+		{Name: "c", Id: 3, OnRampRegion: "r3"}, {Name: "a", Id: 1, OnRampRegion: "r1"}, {Name: "b", Id: 2, OnRampRegion: "r2"},
+	}
 	if !reflect.DeepEqual(out, want) {
 		t.Fatalf("got %#v, want %#v", out, want)
 	}

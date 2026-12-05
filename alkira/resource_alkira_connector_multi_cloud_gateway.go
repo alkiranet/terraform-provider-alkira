@@ -107,7 +107,7 @@ func resourceAlkiraConnectorMultiCloudGateway() *schema.Resource {
 				Type:        schema.TypeList,
 				Required:    true,
 				MinItems:    1,
-				Description: "Instances of the connector. On update, a block is matched to its stored instance by `on_ramp_region`, so renaming a block renames the instance in place.",
+				Description: "Instances of the connector. On update, a block is matched to its stored instance by `on_ramp_region`, then by `name`, so renaming a block renames the instance in place.",
 				Elem: &schema.Resource{
 					Schema: map[string]*schema.Schema{
 						"name": {
