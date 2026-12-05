@@ -2,16 +2,19 @@
 page_title: "alkira_multi_cloud_gateway Resource - terraform-provider-alkira"
 subcategory: ""
 description: |-
-  Manage a Multi-Cloud Gateway. Creation waits until the gateway is PROVISIONED. An external gateway (created in Lumen Connect rather than from Alkira) cannot be deleted from Alkira, so terraform destroy fails for an imported external gateway.
+  Manage a Multi-Cloud Gateway. Create and update wait until the gateway is PROVISIONED. An external gateway (created in Lumen Connect rather than from Alkira) cannot be deleted from Alkira, so terraform destroy fails for an imported external gateway.
 ---
 
 # alkira_multi_cloud_gateway (Resource)
 
-Manage a Multi-Cloud Gateway. Creation waits until the gateway is PROVISIONED. An external gateway (created in Lumen Connect rather than from Alkira) cannot be deleted from Alkira, so `terraform destroy` fails for an imported external gateway.
+Manage a Multi-Cloud Gateway. Create and update wait until the gateway is PROVISIONED. An external gateway (created in Lumen Connect rather than from Alkira) cannot be deleted from Alkira, so `terraform destroy` fails for an imported external gateway.
 
 Changing `tier` or `description` updates the gateway in place. Changing `name`
 or `billing_account_number` replaces it. Creation fails if the gateway enters
 `FAILED` or the create timeout expires. The default create timeout is 20 minutes.
+An update waits until the gateway is `PROVISIONED` again. It fails if the gateway
+enters any state other than `PENDING` or `PROVISIONING`, or if the update timeout
+expires. The default update timeout is 20 minutes.
 
 ## Example Usage
 
@@ -51,6 +54,7 @@ resource "alkira_multi_cloud_gateway" "example" {
 Optional:
 
 - `create` (String)
+- `update` (String)
 
 ## Import
 
