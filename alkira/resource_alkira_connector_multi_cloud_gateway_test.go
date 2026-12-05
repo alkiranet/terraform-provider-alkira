@@ -100,9 +100,9 @@ func TestConnectorMultiCloudGatewayUpdateRemovesInstance(t *testing.T) {
 			map[string]interface{}{"segment_id": "1"},
 		},
 		"instance": []interface{}{
-			map[string]interface{}{"name": "a", "id": 1},
-			map[string]interface{}{"name": "b", "id": 2},
-			map[string]interface{}{"name": "c", "id": 3},
+			map[string]interface{}{"name": "a", "id": 1, "on_ramp_region": "r1"},
+			map[string]interface{}{"name": "b", "id": 2, "on_ramp_region": "r2"},
+			map[string]interface{}{"name": "c", "id": 3, "on_ramp_region": "r3"},
 		},
 	}
 	old := schema.TestResourceDataRaw(t, r.Schema, oldValues)
@@ -118,15 +118,15 @@ func TestConnectorMultiCloudGatewayUpdateRemovesInstance(t *testing.T) {
 			map[string]interface{}{"segment_id": "1"},
 		},
 		"instance": []interface{}{
-			map[string]interface{}{"name": "a"},
-			map[string]interface{}{"name": "c"},
+			map[string]interface{}{"name": "a", "on_ramp_region": "r1"},
+			map[string]interface{}{"name": "c", "on_ramp_region": "r3"},
 		},
 	}
 
 	connectorJSON := `{"id":42,"name":"test","cxp":"US-WEST","size":"SMALL","enabled":true,` +
 		`"multiCloudGatewayId":1,"loopbackPrefix":"10.0.0.0/26",` +
 		`"segmentOptions":[{"segmentName":"segment1"}],` +
-		`"instances":[{"id":1,"name":"a"},{"id":3,"name":"c"}]}`
+		`"instances":[{"id":1,"name":"a","onRampRegion":"r1"},{"id":3,"name":"c","onRampRegion":"r3"}]}`
 
 	var puts int
 	c := mcgwConnectorClient(t, func(req *http.Request) (int, string) {

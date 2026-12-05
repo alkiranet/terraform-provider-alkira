@@ -17,7 +17,7 @@ func toInterfaceSlice(in []map[string]interface{}) []interface{} {
 }
 
 // TestExpandFlattenInstances: a round-trip through flatten (API -> state) and back through
-// instanceIdsByName/expand (state -> request) keeps each instance's id by name, carries
+// instanceIdsByOnRampRegion/expand (state -> request) keeps each instance's id by on_ramp_region, carries
 // on_ramp_region through (it is sent on every request, not read-only), and the computed
 // bandwidth_in_mbps survives being stored in state.
 func TestExpandFlattenInstances(t *testing.T) {
@@ -41,8 +41,7 @@ func TestExpandFlattenInstances(t *testing.T) {
 		}
 	}
 
-	ids := instanceIdsByName(stored)
-	out := expandConnectorMultiCloudGatewayInstances(stored, ids)
+	out := expandConnectorMultiCloudGatewayInstances(stored, stored)
 	want := []alkira.ConnectorMultiCloudGatewayInstance{
 		{Name: "a", Id: 1, OnRampRegion: "us-east-1 - US East (N. Virginia) - Reston"},
 		{Name: "b", Id: 2, OnRampRegion: "us-east-1 - US East (N. Virginia) - Ashburn 100G"},
@@ -52,80 +51,122 @@ func TestExpandFlattenInstances(t *testing.T) {
 	}
 }
 
-// TestInstanceIdsMatchedByName: ids are keyed by name, not list position.
-func TestInstanceIdsMatchedByName(t *testing.T) {
-	stored := toInterfaceSlice([]map[string]interface{}{
-		{"name": "a", "id": 1}, {"name": "b", "id": 2}, {"name": "c", "id": 3},
+func instanceBlocks(pairs ...[2]string) []interface{} {
+	out := make([]map[string]interface{}, len(pairs))
+	for i, p := range pairs {
+		out[i] = map[string]interface{}{"name": p[0], "on_ramp_region": p[1]}
+	}
+	return toInterfaceSlice(out)
+}
+
+func storedInstances() []interface{} {
+	return toInterfaceSlice([]map[string]interface{}{
+		{"name": "a", "id": 1, "on_ramp_region": "r1"},
+		{"name": "b", "id": 2, "on_ramp_region": "r2"},
+		{"name": "c", "id": 3, "on_ramp_region": "r3"},
 	})
-	ids := instanceIdsByName(stored)
-	if ids["a"] != 1 || ids["b"] != 2 || ids["c"] != 3 || len(ids) != 3 {
-		t.Fatalf("unexpected id map: %v", ids)
+}
+
+func TestRenamedInstanceKeepsId(t *testing.T) {
+	out := expandConnectorMultiCloudGatewayInstances(instanceBlocks([2]string{"a2", "r1"}, [2]string{"b", "r2"}, [2]string{"c", "r3"}), storedInstances())
+	want := []alkira.ConnectorMultiCloudGatewayInstance{
+		{Name: "a2", Id: 1, OnRampRegion: "r1"}, {Name: "b", Id: 2, OnRampRegion: "r2"}, {Name: "c", Id: 3, OnRampRegion: "r3"},
+	}
+	if !reflect.DeepEqual(out, want) {
+		t.Fatalf("got %#v, want %#v", out, want)
 	}
 }
 
-// TestRemovingMiddleBlockKeepsOtherIds: blocks [a, b, c] with stored ids [1, 2, 3]; removing b
-// sends [a:1, c:3], and renaming c to d sends [a:1, b:2, d] with no id on d.
-func TestRemovingMiddleBlockKeepsOtherIds(t *testing.T) {
-	ids := instanceIdsByName(toInterfaceSlice([]map[string]interface{}{
-		{"name": "a", "id": 1}, {"name": "b", "id": 2}, {"name": "c", "id": 3},
-	}))
-
-	t.Run("remove_middle_block", func(t *testing.T) {
-		in := toInterfaceSlice([]map[string]interface{}{{"name": "a"}, {"name": "c"}})
-		out := expandConnectorMultiCloudGatewayInstances(in, ids)
-		want := []alkira.ConnectorMultiCloudGatewayInstance{{Name: "a", Id: 1}, {Name: "c", Id: 3}}
-		if !reflect.DeepEqual(out, want) {
-			t.Fatalf("got %#v, want %#v", out, want)
-		}
-	})
-
-	t.Run("rename_block", func(t *testing.T) {
-		in := toInterfaceSlice([]map[string]interface{}{{"name": "a"}, {"name": "b"}, {"name": "d"}})
-		out := expandConnectorMultiCloudGatewayInstances(in, ids)
-		want := []alkira.ConnectorMultiCloudGatewayInstance{{Name: "a", Id: 1}, {Name: "b", Id: 2}, {Name: "d", Id: 0}}
-		if !reflect.DeepEqual(out, want) {
-			t.Fatalf("got %#v, want %#v", out, want)
-		}
-	})
+func TestNewOnRampGetsNoId(t *testing.T) {
+	out := expandConnectorMultiCloudGatewayInstances(instanceBlocks([2]string{"a", "r1"}, [2]string{"d", "r4"}), storedInstances())
+	want := []alkira.ConnectorMultiCloudGatewayInstance{{Name: "a", Id: 1, OnRampRegion: "r1"}, {Name: "d", Id: 0, OnRampRegion: "r4"}}
+	if !reflect.DeepEqual(out, want) {
+		t.Fatalf("got %#v, want %#v", out, want)
+	}
 }
 
-// TestOrderInstancesByPriorState: the API returning instances in a different order than the
-// prior state/config must not show as a permanent diff. A reordered API response is put back
-// into state order, and a new API-only instance is appended at the end.
+func TestDeleteAndAddOnSameOnRampKeepsId(t *testing.T) {
+	out := expandConnectorMultiCloudGatewayInstances(instanceBlocks([2]string{"b", "r2"}, [2]string{"c", "r3"}, [2]string{"x", "r1"}), storedInstances())
+	if out[2].Id != 1 {
+		t.Fatalf("got id %d, want the existing instance's id 1 for the same on-ramp", out[2].Id)
+	}
+}
+
 func TestOrderInstancesByPriorState(t *testing.T) {
-	prior := toInterfaceSlice([]map[string]interface{}{{"name": "a"}, {"name": "b"}})
+	prior := instanceBlocks([2]string{"a", "r1"}, [2]string{"b", "r2"})
 
 	t.Run("api_reorders_known_instances", func(t *testing.T) {
-		apiOrder := []map[string]interface{}{{"name": "b"}, {"name": "a"}}
+		apiOrder := []map[string]interface{}{{"name": "b", "on_ramp_region": "r2"}, {"name": "a", "on_ramp_region": "r1"}}
 		got := orderInstancesByPriorState(apiOrder, prior)
-		if got[0]["name"] != "a" || got[1]["name"] != "b" {
-			t.Fatalf("got %#v, want state order [a, b]", got)
+		if got[0]["on_ramp_region"] != "r1" || got[1]["on_ramp_region"] != "r2" {
+			t.Fatalf("got %#v, want state order [r1, r2]", got)
 		}
 	})
 
 	t.Run("new_api_only_instance_appended", func(t *testing.T) {
-		apiOrder := []map[string]interface{}{{"name": "b"}, {"name": "c"}, {"name": "a"}}
+		apiOrder := []map[string]interface{}{{"name": "b", "on_ramp_region": "r2"}, {"name": "c", "on_ramp_region": "r3"}, {"name": "a", "on_ramp_region": "r1"}}
 		got := orderInstancesByPriorState(apiOrder, prior)
-		want := []string{"a", "b", "c"}
+		want := []string{"r1", "r2", "r3"}
 		for i, w := range want {
-			if got[i]["name"] != w {
+			if got[i]["on_ramp_region"] != w {
 				t.Fatalf("got %#v, want order %v", got, want)
 			}
 		}
 	})
+
+	t.Run("on_ramp_change_same_name_keeps_order", func(t *testing.T) {
+		apiOrder := []map[string]interface{}{{"name": "b", "on_ramp_region": "r2"}, {"name": "a", "on_ramp_region": "r9"}}
+		got := orderInstancesByPriorState(apiOrder, prior)
+		if got[0]["name"] != "a" || got[1]["name"] != "b" {
+			t.Fatalf("got %#v, want instance a kept first", got)
+		}
+	})
+
+	t.Run("rename_keeps_order", func(t *testing.T) {
+		apiOrder := []map[string]interface{}{{"name": "b", "on_ramp_region": "r2"}, {"name": "a2", "on_ramp_region": "r1"}}
+		got := orderInstancesByPriorState(apiOrder, prior)
+		if got[0]["name"] != "a2" || got[1]["name"] != "b" {
+			t.Fatalf("got %#v, want renamed instance kept first", got)
+		}
+	})
 }
 
-// TestUpdateSendsInstanceIds: an update sends each matched instance's stored id, carries the
-// config's on_ramp_region (it is not read-only), and sends no other read-only field.
-func TestUpdateSendsInstanceIds(t *testing.T) {
-	ids := instanceIdsByName(toInterfaceSlice([]map[string]interface{}{
-		{"name": "a", "id": 1, "bandwidth_in_mbps": 1000, "on_ramp_region": "us-east-1 - US East (N. Virginia) - Reston"},
-	}))
-	in := toInterfaceSlice([]map[string]interface{}{{"name": "a", "on_ramp_region": "us-east-1 - US East (N. Virginia) - Ashburn 100G"}})
-	out := expandConnectorMultiCloudGatewayInstances(in, ids)
-	want := []alkira.ConnectorMultiCloudGatewayInstance{{Name: "a", Id: 1, OnRampRegion: "us-east-1 - US East (N. Virginia) - Ashburn 100G"}}
+func TestChangedOnRampSameNameKeepsId(t *testing.T) {
+	out := expandConnectorMultiCloudGatewayInstances(instanceBlocks([2]string{"a", "r9"}, [2]string{"b", "r2"}, [2]string{"c", "r3"}), storedInstances())
+	want := []alkira.ConnectorMultiCloudGatewayInstance{
+		{Name: "a", Id: 1, OnRampRegion: "r9"}, {Name: "b", Id: 2, OnRampRegion: "r2"}, {Name: "c", Id: 3, OnRampRegion: "r3"},
+	}
 	if !reflect.DeepEqual(out, want) {
-		t.Fatalf("got %#v, want %#v: only id and on_ramp_region may be sent for an existing instance", out, want)
+		t.Fatalf("got %#v, want %#v", out, want)
+	}
+}
+
+func TestChangedNameAndOnRampGetsNoId(t *testing.T) {
+	out := expandConnectorMultiCloudGatewayInstances(instanceBlocks([2]string{"a2", "r9"}), storedInstances())
+	want := []alkira.ConnectorMultiCloudGatewayInstance{{Name: "a2", Id: 0, OnRampRegion: "r9"}}
+	if !reflect.DeepEqual(out, want) {
+		t.Fatalf("got %#v, want %#v", out, want)
+	}
+}
+
+func TestNameFallbackCannotStealClaimedInstance(t *testing.T) {
+	// stored a is on r1; block "x" claims it by on-ramp, so block "a" on a new on-ramp must not also get id 1.
+	out := expandConnectorMultiCloudGatewayInstances(instanceBlocks([2]string{"a", "r9"}, [2]string{"x", "r1"}), storedInstances())
+	want := []alkira.ConnectorMultiCloudGatewayInstance{
+		{Name: "a", Id: 0, OnRampRegion: "r9"}, {Name: "x", Id: 1, OnRampRegion: "r1"},
+	}
+	if !reflect.DeepEqual(out, want) {
+		t.Fatalf("got %#v, want %#v", out, want)
+	}
+}
+
+func TestReorderedBlocksKeepIdWithOnRamp(t *testing.T) {
+	out := expandConnectorMultiCloudGatewayInstances(instanceBlocks([2]string{"c", "r3"}, [2]string{"a", "r1"}, [2]string{"b", "r2"}), storedInstances())
+	want := []alkira.ConnectorMultiCloudGatewayInstance{
+		{Name: "c", Id: 3, OnRampRegion: "r3"}, {Name: "a", Id: 1, OnRampRegion: "r1"}, {Name: "b", Id: 2, OnRampRegion: "r2"},
+	}
+	if !reflect.DeepEqual(out, want) {
+		t.Fatalf("got %#v, want %#v", out, want)
 	}
 }
 
