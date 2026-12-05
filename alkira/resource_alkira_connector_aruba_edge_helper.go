@@ -9,6 +9,9 @@ import (
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
+// credentials-java rejects credential names over 256 characters; randomNameSuffix adds 20.
+const arubaEdgeCredentialBaseNameMax = 236
+
 func deflateArubaEdgeInstances(ins []alkira.ArubaEdgeInstance) []map[string]interface{} {
 	var instances []map[string]interface{}
 
@@ -122,7 +125,11 @@ func expandArubaEdgeInstances(in []interface{}, client *alkira.AlkiraClient) ([]
 			credId = existingCredId
 		} else {
 			var err error
-			credId, err = createArubaEdgeInstanceCredential(client, name+randomNameSuffix(), accountKey)
+			credentialName := name
+			if len(credentialName) > arubaEdgeCredentialBaseNameMax {
+				credentialName = credentialName[:arubaEdgeCredentialBaseNameMax]
+			}
+			credId, err = createArubaEdgeInstanceCredential(client, credentialName+randomNameSuffix(), accountKey)
 			if err != nil {
 				return nil, err
 			}

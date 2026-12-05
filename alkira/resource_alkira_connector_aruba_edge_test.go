@@ -253,3 +253,16 @@ func TestExpandArubaEdgeInstancesCredentialIdKept(t *testing.T) {
 	assert.Equal(t, "existing-credential", instances[0].CredentialId)
 	assert.Empty(t, createdNames, "no credential is created when credential_id is already set")
 }
+
+func TestExpandArubaEdgeInstancesCredentialNameLength(t *testing.T) {
+	var createdNames []string
+	client := arubaEdgeCredentialClient(t, &createdNames)
+	name := strings.Repeat("a", 256)
+
+	_, err := expandArubaEdgeInstances(arubaEdgeInstanceInput(name, ""), client)
+	require.NoError(t, err)
+
+	require.Len(t, createdNames, 1)
+	assert.LessOrEqual(t, len(createdNames[0]), 256, "credential names over 256 characters are rejected by credentials-java")
+	assert.True(t, strings.HasPrefix(createdNames[0], strings.Repeat("a", 236)))
+}
