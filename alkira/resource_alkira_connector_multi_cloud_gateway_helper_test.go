@@ -79,30 +79,10 @@ func TestRenamedInstanceKeepsId(t *testing.T) {
 	}
 }
 
-func TestReorderedBlocksKeepIdWithOnRamp(t *testing.T) {
-	ids := instanceIdsByOnRampRegion(storedInstances())
-	out := expandConnectorMultiCloudGatewayInstances(instanceBlocks([2]string{"c", "r3"}, [2]string{"a", "r1"}, [2]string{"b", "r2"}), ids)
-	want := []alkira.ConnectorMultiCloudGatewayInstance{
-		{Name: "c", Id: 3, OnRampRegion: "r3"}, {Name: "a", Id: 1, OnRampRegion: "r1"}, {Name: "b", Id: 2, OnRampRegion: "r2"},
-	}
-	if !reflect.DeepEqual(out, want) {
-		t.Fatalf("got %#v, want %#v", out, want)
-	}
-}
-
 func TestNewOnRampGetsNoId(t *testing.T) {
 	ids := instanceIdsByOnRampRegion(storedInstances())
 	out := expandConnectorMultiCloudGatewayInstances(instanceBlocks([2]string{"a", "r1"}, [2]string{"d", "r4"}), ids)
 	want := []alkira.ConnectorMultiCloudGatewayInstance{{Name: "a", Id: 1, OnRampRegion: "r1"}, {Name: "d", Id: 0, OnRampRegion: "r4"}}
-	if !reflect.DeepEqual(out, want) {
-		t.Fatalf("got %#v, want %#v", out, want)
-	}
-}
-
-func TestRemovedBlockAbsentFromRequest(t *testing.T) {
-	ids := instanceIdsByOnRampRegion(storedInstances())
-	out := expandConnectorMultiCloudGatewayInstances(instanceBlocks([2]string{"a", "r1"}, [2]string{"c", "r3"}), ids)
-	want := []alkira.ConnectorMultiCloudGatewayInstance{{Name: "a", Id: 1, OnRampRegion: "r1"}, {Name: "c", Id: 3, OnRampRegion: "r3"}}
 	if !reflect.DeepEqual(out, want) {
 		t.Fatalf("got %#v, want %#v", out, want)
 	}

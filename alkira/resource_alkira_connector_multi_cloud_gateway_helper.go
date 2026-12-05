@@ -68,7 +68,7 @@ func flattenConnectorMultiCloudGatewaySegmentOptions(options []alkira.ConnectorM
 }
 
 // instanceIdsByOnRampRegion maps each stored instance's on_ramp_region to its id, so an update
-// can match a config block to its stored instance by on-ramp, which is unique and never changes.
+// can match a config block to its stored instance by on-ramp, which is unique across the connector.
 func instanceIdsByOnRampRegion(instances []interface{}) map[string]int {
 	ids := make(map[string]int, len(instances))
 	for _, v := range instances {
