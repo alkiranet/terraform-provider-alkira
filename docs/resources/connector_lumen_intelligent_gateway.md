@@ -1,13 +1,13 @@
 ---
-page_title: "alkira_connector_multi_cloud_gateway Resource - terraform-provider-alkira"
+page_title: "alkira_connector_lumen_intelligent_gateway Resource - terraform-provider-alkira"
 subcategory: ""
 description: |-
-  Manage a Multi-Cloud Gateway connector.
+  Manage a Lumen Intelligent Gateway connector.
 ---
 
-# alkira_connector_multi_cloud_gateway (Resource)
+# alkira_connector_lumen_intelligent_gateway (Resource)
 
-Manage a Multi-Cloud Gateway connector.
+Manage a Lumen Intelligent Gateway connector.
 
 On update, an `instance` block is matched to its stored instance by `on_ramp_region` first, then,
 if that on-ramp is not in state, by `name`; position in the list does not matter. Renaming a block
@@ -21,14 +21,14 @@ apply, then add it back and apply again.
 ## Example Usage
 
 ```terraform
-resource "alkira_connector_multi_cloud_gateway" "example" {
-  name                   = "example-mcgw-connector"
-  size                   = "SMALL"
-  description            = "example connector"
-  cxp                    = "US-WEST"
-  group                  = alkira_group.group1.name
-  multi_cloud_gateway_id = alkira_multi_cloud_gateway.example.id
-  loopback_prefix        = "10.30.0.0/26"
+resource "alkira_connector_lumen_intelligent_gateway" "example" {
+  name                         = "example-lumen-connector"
+  size                         = "SMALL"
+  description                  = "example connector"
+  cxp                          = "US-WEST"
+  group                        = alkira_group.group1.name
+  lumen_intelligent_gateway_id = alkira_lumen_intelligent_gateway.example.id
+  loopback_prefix              = "10.30.0.0/26"
 
   segment_options {
     segment_id               = alkira_segment.segment1.id
@@ -53,10 +53,10 @@ resource "alkira_connector_multi_cloud_gateway" "example" {
 
 ### Required
 
-- `cxp` (String) CXP where the connector is provisioned. Only AWS CXPs support a Multi-Cloud Gateway connector.
+- `cxp` (String) CXP where the connector is provisioned. Only AWS CXPs support a Lumen Intelligent Gateway connector.
 - `instance` (Block List, Min: 1) Instances of the connector. On update, a block is matched to its stored instance by `on_ramp_region`, then by `name`, so renaming a block renames the instance in place. (see [below for nested schema](#nestedblock--instance))
 - `loopback_prefix` (String) A free /26 of the gateway's loopback pool, used for tunnel endpoints.
-- `multi_cloud_gateway_id` (Number) ID of the `alkira_multi_cloud_gateway` this connector attaches to. The gateway must be `PROVISIONED`.
+- `lumen_intelligent_gateway_id` (Number) ID of the `alkira_lumen_intelligent_gateway` this connector attaches to. The gateway must be `PROVISIONED`.
 - `name` (String) Name of the connector.
 - `segment_options` (Block List, Min: 1, Max: 1) Segment options for the connector. Exactly one block. (see [below for nested schema](#nestedblock--segment_options))
 - `size` (String) Size of each instance: `SMALL`, `MEDIUM`, `LARGE`, `2LARGE`, `5LARGE`, or `10LARGE`.
@@ -106,5 +106,5 @@ Import using the connector ID:
 
 ```shell
 #!/bin/sh
-terraform import alkira_connector_multi_cloud_gateway.example 12345
+terraform import alkira_connector_lumen_intelligent_gateway.example 12345
 ```

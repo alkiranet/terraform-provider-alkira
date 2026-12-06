@@ -16,30 +16,30 @@ type BillingAccount struct {
 	BillingAccountName   string `json:"billingAccountName"`
 }
 
-// MultiCloudGatewayOnRampRegion is a Lumen on-ramp of a CXP's cloud provider
+// LumenIntelligentGatewayOnRampRegion is a Lumen on-ramp of a CXP's cloud provider
 // region.
-type MultiCloudGatewayOnRampRegion struct {
+type LumenIntelligentGatewayOnRampRegion struct {
 	Name           string `json:"name"`
 	ProviderRegion string `json:"providerRegion"`
 }
 
 // billingAccountListResponse is one page of the billing-account list:
-// always paginated, as multiCloudGatewayListResponse is for the MCGW list.
+// always paginated, as lumenIntelligentGatewayListResponse is for the gateway list.
 type billingAccountListResponse struct {
 	Data       []BillingAccount `json:"data"`
 	Pagination Pagination       `json:"pagination"`
 }
 
-// multiCloudGatewayOnRampRegionListResponse is one page of the MCGW
+// lumenIntelligentGatewayOnRampRegionListResponse is one page of the gateway
 // on-ramp-region list.
-type multiCloudGatewayOnRampRegionListResponse struct {
-	Data       []MultiCloudGatewayOnRampRegion `json:"data"`
-	Pagination Pagination                      `json:"pagination"`
+type lumenIntelligentGatewayOnRampRegionListResponse struct {
+	Data       []LumenIntelligentGatewayOnRampRegion `json:"data"`
+	Pagination Pagination                            `json:"pagination"`
 }
 
 // GetBillingAccounts lists the tenant's Lumen billing account numbers
-// (BANs), walking the offset/limit pages as GetMultiCloudGatewayByName does
-// for the MCGW list. The list isn't tenant-network-scoped: every network of
+// (BANs), walking the offset/limit pages as GetLumenIntelligentGatewayByName does
+// for the gateway list. The list isn't tenant-network-scoped: every network of
 // the tenant sees the same rows.
 func GetBillingAccounts(ac *AlkiraClient) ([]BillingAccount, error) {
 	baseUri := fmt.Sprintf("%s/billing-accounts", ac.URI)
@@ -48,7 +48,7 @@ func GetBillingAccounts(ac *AlkiraClient) ([]BillingAccount, error) {
 	offset := 0
 
 	for {
-		uri := fmt.Sprintf("%s?offset=%d&limit=%d", baseUri, offset, multiCloudGatewayPageLimit)
+		uri := fmt.Sprintf("%s?offset=%d&limit=%d", baseUri, offset, lumenIntelligentGatewayPageLimit)
 
 		data, _, err := ac.get(uri)
 		if err != nil {
@@ -71,30 +71,30 @@ func GetBillingAccounts(ac *AlkiraClient) ([]BillingAccount, error) {
 	return accounts, nil
 }
 
-// GetMultiCloudGatewayOnRampRegions lists the Lumen on-ramp regions of cxp's
+// GetLumenIntelligentGatewayOnRampRegions lists the Lumen on-ramp regions of cxp's
 // cloud provider region, walking the offset/limit pages as
-// GetMultiCloudGatewayByName does for the MCGW list.
-func GetMultiCloudGatewayOnRampRegions(ac *AlkiraClient, cxp string) ([]MultiCloudGatewayOnRampRegion, error) {
+// GetLumenIntelligentGatewayByName does for the gateway list.
+func GetLumenIntelligentGatewayOnRampRegions(ac *AlkiraClient, cxp string) ([]LumenIntelligentGatewayOnRampRegion, error) {
 	if len(cxp) == 0 {
-		return nil, fmt.Errorf("GetMultiCloudGatewayOnRampRegions: invalid cxp")
+		return nil, fmt.Errorf("GetLumenIntelligentGatewayOnRampRegions: invalid cxp")
 	}
 
-	baseUri := fmt.Sprintf("%s/tenantnetworks/%s/multi-cloud-gateway-on-ramp-regions", ac.URI, ac.TenantNetworkId)
+	baseUri := fmt.Sprintf("%s/tenantnetworks/%s/lumen-intelligent-gateway-on-ramp-regions", ac.URI, ac.TenantNetworkId)
 
-	var regions []MultiCloudGatewayOnRampRegion
+	var regions []LumenIntelligentGatewayOnRampRegion
 	offset := 0
 
 	for {
-		uri := fmt.Sprintf("%s?cxp=%s&offset=%d&limit=%d", baseUri, url.QueryEscape(cxp), offset, multiCloudGatewayPageLimit)
+		uri := fmt.Sprintf("%s?cxp=%s&offset=%d&limit=%d", baseUri, url.QueryEscape(cxp), offset, lumenIntelligentGatewayPageLimit)
 
 		data, _, err := ac.get(uri)
 		if err != nil {
-			return nil, fmt.Errorf("GetMultiCloudGatewayOnRampRegions: failed to get page at offset %d: %w", offset, err)
+			return nil, fmt.Errorf("GetLumenIntelligentGatewayOnRampRegions: failed to get page at offset %d: %w", offset, err)
 		}
 
-		var page multiCloudGatewayOnRampRegionListResponse
+		var page lumenIntelligentGatewayOnRampRegionListResponse
 		if err := json.Unmarshal(data, &page); err != nil {
-			return nil, fmt.Errorf("GetMultiCloudGatewayOnRampRegions: failed to unmarshal page at offset %d: %w", offset, err)
+			return nil, fmt.Errorf("GetLumenIntelligentGatewayOnRampRegions: failed to unmarshal page at offset %d: %w", offset, err)
 		}
 
 		regions = append(regions, page.Data...)

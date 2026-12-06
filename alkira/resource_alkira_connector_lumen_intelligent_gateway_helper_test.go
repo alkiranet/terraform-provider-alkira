@@ -21,12 +21,12 @@ func toInterfaceSlice(in []map[string]interface{}) []interface{} {
 // on_ramp_region through (it is sent on every request, not read-only), and the computed
 // bandwidth_in_mbps survives being stored in state.
 func TestExpandFlattenInstances(t *testing.T) {
-	r := resourceAlkiraConnectorMultiCloudGateway()
-	instances := []alkira.ConnectorMultiCloudGatewayInstance{
+	r := resourceAlkiraConnectorLumenIntelligentGateway()
+	instances := []alkira.ConnectorLumenIntelligentGatewayInstance{
 		{Id: 1, Name: "a", OnRampRegion: "us-east-1 - US East (N. Virginia) - Reston", BandwidthInMbps: 1000},
 		{Id: 2, Name: "b", OnRampRegion: "us-east-1 - US East (N. Virginia) - Ashburn 100G", BandwidthInMbps: 2000},
 	}
-	flattened := flattenConnectorMultiCloudGatewayInstances(instances)
+	flattened := flattenConnectorLumenIntelligentGatewayInstances(instances)
 
 	d := schema.TestResourceDataRaw(t, r.Schema, nil)
 	if err := d.Set("instance", flattened); err != nil {
@@ -41,8 +41,8 @@ func TestExpandFlattenInstances(t *testing.T) {
 		}
 	}
 
-	out := expandConnectorMultiCloudGatewayInstances(stored, stored)
-	want := []alkira.ConnectorMultiCloudGatewayInstance{
+	out := expandConnectorLumenIntelligentGatewayInstances(stored, stored)
+	want := []alkira.ConnectorLumenIntelligentGatewayInstance{
 		{Name: "a", Id: 1, OnRampRegion: "us-east-1 - US East (N. Virginia) - Reston"},
 		{Name: "b", Id: 2, OnRampRegion: "us-east-1 - US East (N. Virginia) - Ashburn 100G"},
 	}
@@ -68,8 +68,8 @@ func storedInstances() []interface{} {
 }
 
 func TestRenamedInstanceKeepsId(t *testing.T) {
-	out := expandConnectorMultiCloudGatewayInstances(instanceBlocks([2]string{"a2", "r1"}, [2]string{"b", "r2"}, [2]string{"c", "r3"}), storedInstances())
-	want := []alkira.ConnectorMultiCloudGatewayInstance{
+	out := expandConnectorLumenIntelligentGatewayInstances(instanceBlocks([2]string{"a2", "r1"}, [2]string{"b", "r2"}, [2]string{"c", "r3"}), storedInstances())
+	want := []alkira.ConnectorLumenIntelligentGatewayInstance{
 		{Name: "a2", Id: 1, OnRampRegion: "r1"}, {Name: "b", Id: 2, OnRampRegion: "r2"}, {Name: "c", Id: 3, OnRampRegion: "r3"},
 	}
 	if !reflect.DeepEqual(out, want) {
@@ -78,15 +78,15 @@ func TestRenamedInstanceKeepsId(t *testing.T) {
 }
 
 func TestNewOnRampGetsNoId(t *testing.T) {
-	out := expandConnectorMultiCloudGatewayInstances(instanceBlocks([2]string{"a", "r1"}, [2]string{"d", "r4"}), storedInstances())
-	want := []alkira.ConnectorMultiCloudGatewayInstance{{Name: "a", Id: 1, OnRampRegion: "r1"}, {Name: "d", Id: 0, OnRampRegion: "r4"}}
+	out := expandConnectorLumenIntelligentGatewayInstances(instanceBlocks([2]string{"a", "r1"}, [2]string{"d", "r4"}), storedInstances())
+	want := []alkira.ConnectorLumenIntelligentGatewayInstance{{Name: "a", Id: 1, OnRampRegion: "r1"}, {Name: "d", Id: 0, OnRampRegion: "r4"}}
 	if !reflect.DeepEqual(out, want) {
 		t.Fatalf("got %#v, want %#v", out, want)
 	}
 }
 
 func TestDeleteAndAddOnSameOnRampKeepsId(t *testing.T) {
-	out := expandConnectorMultiCloudGatewayInstances(instanceBlocks([2]string{"b", "r2"}, [2]string{"c", "r3"}, [2]string{"x", "r1"}), storedInstances())
+	out := expandConnectorLumenIntelligentGatewayInstances(instanceBlocks([2]string{"b", "r2"}, [2]string{"c", "r3"}, [2]string{"x", "r1"}), storedInstances())
 	if out[2].Id != 1 {
 		t.Fatalf("got id %d, want the existing instance's id 1 for the same on-ramp", out[2].Id)
 	}
@@ -132,8 +132,8 @@ func TestOrderInstancesByPriorState(t *testing.T) {
 }
 
 func TestChangedOnRampSameNameKeepsId(t *testing.T) {
-	out := expandConnectorMultiCloudGatewayInstances(instanceBlocks([2]string{"a", "r9"}, [2]string{"b", "r2"}, [2]string{"c", "r3"}), storedInstances())
-	want := []alkira.ConnectorMultiCloudGatewayInstance{
+	out := expandConnectorLumenIntelligentGatewayInstances(instanceBlocks([2]string{"a", "r9"}, [2]string{"b", "r2"}, [2]string{"c", "r3"}), storedInstances())
+	want := []alkira.ConnectorLumenIntelligentGatewayInstance{
 		{Name: "a", Id: 1, OnRampRegion: "r9"}, {Name: "b", Id: 2, OnRampRegion: "r2"}, {Name: "c", Id: 3, OnRampRegion: "r3"},
 	}
 	if !reflect.DeepEqual(out, want) {
@@ -142,8 +142,8 @@ func TestChangedOnRampSameNameKeepsId(t *testing.T) {
 }
 
 func TestChangedNameAndOnRampGetsNoId(t *testing.T) {
-	out := expandConnectorMultiCloudGatewayInstances(instanceBlocks([2]string{"a2", "r9"}), storedInstances())
-	want := []alkira.ConnectorMultiCloudGatewayInstance{{Name: "a2", Id: 0, OnRampRegion: "r9"}}
+	out := expandConnectorLumenIntelligentGatewayInstances(instanceBlocks([2]string{"a2", "r9"}), storedInstances())
+	want := []alkira.ConnectorLumenIntelligentGatewayInstance{{Name: "a2", Id: 0, OnRampRegion: "r9"}}
 	if !reflect.DeepEqual(out, want) {
 		t.Fatalf("got %#v, want %#v", out, want)
 	}
@@ -151,8 +151,8 @@ func TestChangedNameAndOnRampGetsNoId(t *testing.T) {
 
 func TestNameFallbackCannotStealClaimedInstance(t *testing.T) {
 	// stored a is on r1; block "x" claims it by on-ramp, so block "a" on a new on-ramp must not also get id 1.
-	out := expandConnectorMultiCloudGatewayInstances(instanceBlocks([2]string{"a", "r9"}, [2]string{"x", "r1"}), storedInstances())
-	want := []alkira.ConnectorMultiCloudGatewayInstance{
+	out := expandConnectorLumenIntelligentGatewayInstances(instanceBlocks([2]string{"a", "r9"}, [2]string{"x", "r1"}), storedInstances())
+	want := []alkira.ConnectorLumenIntelligentGatewayInstance{
 		{Name: "a", Id: 0, OnRampRegion: "r9"}, {Name: "x", Id: 1, OnRampRegion: "r1"},
 	}
 	if !reflect.DeepEqual(out, want) {
@@ -161,8 +161,8 @@ func TestNameFallbackCannotStealClaimedInstance(t *testing.T) {
 }
 
 func TestReorderedBlocksKeepIdWithOnRamp(t *testing.T) {
-	out := expandConnectorMultiCloudGatewayInstances(instanceBlocks([2]string{"c", "r3"}, [2]string{"a", "r1"}, [2]string{"b", "r2"}), storedInstances())
-	want := []alkira.ConnectorMultiCloudGatewayInstance{
+	out := expandConnectorLumenIntelligentGatewayInstances(instanceBlocks([2]string{"c", "r3"}, [2]string{"a", "r1"}, [2]string{"b", "r2"}), storedInstances())
+	want := []alkira.ConnectorLumenIntelligentGatewayInstance{
 		{Name: "c", Id: 3, OnRampRegion: "r3"}, {Name: "a", Id: 1, OnRampRegion: "r1"}, {Name: "b", Id: 2, OnRampRegion: "r2"},
 	}
 	if !reflect.DeepEqual(out, want) {
@@ -170,15 +170,15 @@ func TestReorderedBlocksKeepIdWithOnRamp(t *testing.T) {
 	}
 }
 
-// TestValidateMultiCloudGatewayOnRampRegions: two instances sharing an on_ramp_region fail
+// TestValidateLumenIntelligentGatewayOnRampRegions: two instances sharing an on_ramp_region fail
 // plan-time validation naming the duplicate; unique regions pass.
-func TestValidateMultiCloudGatewayOnRampRegions(t *testing.T) {
+func TestValidateLumenIntelligentGatewayOnRampRegions(t *testing.T) {
 	t.Run("duplicate_rejected", func(t *testing.T) {
 		instances := toInterfaceSlice([]map[string]interface{}{
 			{"name": "a", "on_ramp_region": "us-east-1 - US East (N. Virginia) - Reston"},
 			{"name": "b", "on_ramp_region": "us-east-1 - US East (N. Virginia) - Reston"},
 		})
-		err := validateMultiCloudGatewayOnRampRegions(instances)
+		err := validateLumenIntelligentGatewayOnRampRegions(instances)
 		if err == nil {
 			t.Fatal("want an error for a duplicate on_ramp_region, got nil")
 		}
@@ -189,7 +189,7 @@ func TestValidateMultiCloudGatewayOnRampRegions(t *testing.T) {
 			{"name": "a", "on_ramp_region": "us-east-1 - US East (N. Virginia) - Reston"},
 			{"name": "b", "on_ramp_region": "us-east-1 - US East (N. Virginia) - Ashburn 100G"},
 		})
-		if err := validateMultiCloudGatewayOnRampRegions(instances); err != nil {
+		if err := validateLumenIntelligentGatewayOnRampRegions(instances); err != nil {
 			t.Fatalf("want no error for unique on_ramp_region values, got %v", err)
 		}
 	})

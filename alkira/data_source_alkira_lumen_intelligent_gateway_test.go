@@ -15,9 +15,9 @@ import (
 	"github.com/hashicorp/terraform-plugin-sdk/v2/terraform"
 )
 
-type multiCloudGatewayDataSourceTransport func(*http.Request) (*http.Response, error)
+type lumenIntelligentGatewayDataSourceTransport func(*http.Request) (*http.Response, error)
 
-func (f multiCloudGatewayDataSourceTransport) RoundTrip(r *http.Request) (*http.Response, error) {
+func (f lumenIntelligentGatewayDataSourceTransport) RoundTrip(r *http.Request) (*http.Response, error) {
 	return f(r)
 }
 
@@ -33,16 +33,16 @@ func TestReadByName(t *testing.T) {
 	}{
 		{name: "single_match", pages: []string{`{"data":[` + gateway + `],"pagination":{"hits":1}}`}, offsets: []string{"0"}},
 		{name: "later_page", pages: []string{`{"data":[` + other + `],"pagination":{"hits":2}}`, `{"data":[` + gateway + `],"pagination":{"hits":2}}`}, offsets: []string{"0", "1"}},
-		{name: "duplicate_across_pages", pages: []string{`{"data":[` + gateway + `],"pagination":{"hits":2}}`, `{"data":[` + gateway + `],"pagination":{"hits":2}}`}, offsets: []string{"0", "1"}, wantError: "found 2 Multi-Cloud Gateways"},
-		{name: "no_exact_match", pages: []string{`{"data":[` + other + `],"pagination":{"hits":1}}`}, offsets: []string{"0"}, wantError: "found 0 Multi-Cloud Gateways"},
-		{name: "empty_list", pages: []string{`{"data":[],"pagination":{"hits":0}}`}, offsets: []string{"0"}, wantError: "found 0 Multi-Cloud Gateways"},
+		{name: "duplicate_across_pages", pages: []string{`{"data":[` + gateway + `],"pagination":{"hits":2}}`, `{"data":[` + gateway + `],"pagination":{"hits":2}}`}, offsets: []string{"0", "1"}, wantError: "found 2 Lumen Intelligent Gateways"},
+		{name: "no_exact_match", pages: []string{`{"data":[` + other + `],"pagination":{"hits":1}}`}, offsets: []string{"0"}, wantError: "found 0 Lumen Intelligent Gateways"},
+		{name: "empty_list", pages: []string{`{"data":[],"pagination":{"hits":0}}`}, offsets: []string{"0"}, wantError: "found 0 Lumen Intelligent Gateways"},
 		{name: "api_error", pages: []string{`{"message":"unavailable"}`}, offsets: []string{"0"}, status: 500, wantError: "failed to get page"},
 		{name: "malformed_response", pages: []string{`{"data":`}, offsets: []string{"0"}, wantError: "failed to unmarshal page"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			resource := Provider().DataSourcesMap["alkira_multi_cloud_gateway"]
+			resource := Provider().DataSourcesMap["alkira_lumen_intelligent_gateway"]
 			if resource == nil {
-				t.Fatal("alkira_multi_cloud_gateway data source is not registered")
+				t.Fatal("alkira_lumen_intelligent_gateway data source is not registered")
 			}
 			if !resource.Schema["name"].Required {
 				t.Fatal("name must be required")
@@ -61,8 +61,8 @@ func TestReadByName(t *testing.T) {
 			retryClient.Logger = nil
 			retryClient.RetryMax = 0
 			var offsets []string
-			retryClient.HTTPClient.Transport = multiCloudGatewayDataSourceTransport(func(req *http.Request) (*http.Response, error) {
-				if req.Method != "GET" || req.URL.Path != "/tenantnetworks/1/multi-cloud-gateways" {
+			retryClient.HTTPClient.Transport = lumenIntelligentGatewayDataSourceTransport(func(req *http.Request) (*http.Response, error) {
+				if req.Method != "GET" || req.URL.Path != "/tenantnetworks/1/lumen-intelligent-gateways" {
 					t.Errorf("unexpected request: %s %s", req.Method, req.URL.Path)
 				}
 				query := req.URL.Query()

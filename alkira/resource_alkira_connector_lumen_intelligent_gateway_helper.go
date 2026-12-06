@@ -9,10 +9,10 @@ import (
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
-// validateMultiCloudGatewayOnRampRegions returns an error if any two instances share an
+// validateLumenIntelligentGatewayOnRampRegions returns an error if any two instances share an
 // on_ramp_region, so the duplicate surfaces at plan time instead of the API's 400. Same
 // guard shape as Infoblox's validateInfobloxInstanceHostnames.
-func validateMultiCloudGatewayOnRampRegions(instances []interface{}) error {
+func validateLumenIntelligentGatewayOnRampRegions(instances []interface{}) error {
 	seen := make(map[string]int, len(instances))
 	for i, inst := range instances {
 		cfg, ok := inst.(map[string]interface{})
@@ -34,15 +34,15 @@ func validateMultiCloudGatewayOnRampRegions(instances []interface{}) error {
 	return nil
 }
 
-func expandConnectorMultiCloudGatewaySegmentOptions(in []interface{}, m interface{}) ([]alkira.ConnectorMultiCloudGatewaySegmentOption, error) {
-	options := make([]alkira.ConnectorMultiCloudGatewaySegmentOption, len(in))
+func expandConnectorLumenIntelligentGatewaySegmentOptions(in []interface{}, m interface{}) ([]alkira.ConnectorLumenIntelligentGatewaySegmentOption, error) {
+	options := make([]alkira.ConnectorLumenIntelligentGatewaySegmentOption, len(in))
 	for i, v := range in {
 		cfg := v.(map[string]interface{})
 		segmentName, err := getSegmentNameById(cfg["segment_id"].(string), m)
 		if err != nil {
 			return nil, err
 		}
-		options[i] = alkira.ConnectorMultiCloudGatewaySegmentOption{
+		options[i] = alkira.ConnectorLumenIntelligentGatewaySegmentOption{
 			SegmentName:           segmentName,
 			AdvertiseOnPremRoutes: cfg["advertise_on_prem_routes"].(bool),
 			DisableInternetExit:   cfg["disable_internet_exit"].(bool),
@@ -51,7 +51,7 @@ func expandConnectorMultiCloudGatewaySegmentOptions(in []interface{}, m interfac
 	return options, nil
 }
 
-func flattenConnectorMultiCloudGatewaySegmentOptions(options []alkira.ConnectorMultiCloudGatewaySegmentOption, m interface{}) ([]map[string]interface{}, error) {
+func flattenConnectorLumenIntelligentGatewaySegmentOptions(options []alkira.ConnectorLumenIntelligentGatewaySegmentOption, m interface{}) ([]map[string]interface{}, error) {
 	result := make([]map[string]interface{}, len(options))
 	for i, o := range options {
 		segmentId, err := getSegmentIdByName(o.SegmentName, m)
@@ -99,28 +99,28 @@ func matchStoredInstances(blocks []map[string]interface{}, stored []interface{})
 	return matched
 }
 
-// expandConnectorMultiCloudGatewayInstances builds the request instances, carrying over the id
+// expandConnectorLumenIntelligentGatewayInstances builds the request instances, carrying over the id
 // of the stored instance each block matches, so a renamed block keeps its instance; an
 // unmatched block gets no id and is created as new.
-func expandConnectorMultiCloudGatewayInstances(in []interface{}, stored []interface{}) []alkira.ConnectorMultiCloudGatewayInstance {
+func expandConnectorLumenIntelligentGatewayInstances(in []interface{}, stored []interface{}) []alkira.ConnectorLumenIntelligentGatewayInstance {
 	blocks := make([]map[string]interface{}, len(in))
 	for i, v := range in {
 		blocks[i] = v.(map[string]interface{})
 	}
 	matched := matchStoredInstances(blocks, stored)
-	instances := make([]alkira.ConnectorMultiCloudGatewayInstance, len(in))
+	instances := make([]alkira.ConnectorLumenIntelligentGatewayInstance, len(in))
 	for i, cfg := range blocks {
 		onRampRegion, _ := cfg["on_ramp_region"].(string)
 		id := 0
 		if matched[i] >= 0 {
 			id, _ = stored[matched[i]].(map[string]interface{})["id"].(int)
 		}
-		instances[i] = alkira.ConnectorMultiCloudGatewayInstance{Name: cfg["name"].(string), Id: id, OnRampRegion: onRampRegion}
+		instances[i] = alkira.ConnectorLumenIntelligentGatewayInstance{Name: cfg["name"].(string), Id: id, OnRampRegion: onRampRegion}
 	}
 	return instances
 }
 
-func flattenConnectorMultiCloudGatewayInstances(instances []alkira.ConnectorMultiCloudGatewayInstance) []map[string]interface{} {
+func flattenConnectorLumenIntelligentGatewayInstances(instances []alkira.ConnectorLumenIntelligentGatewayInstance) []map[string]interface{} {
 	result := make([]map[string]interface{}, len(instances))
 	for i, in := range instances {
 		result[i] = map[string]interface{}{
@@ -156,30 +156,30 @@ func orderInstancesByPriorState(flattened []map[string]interface{}, priorOrder [
 	return result
 }
 
-func generateConnectorMultiCloudGatewayRequest(d *schema.ResourceData, m interface{}) (*alkira.ConnectorMultiCloudGateway, error) {
-	segmentOptions, err := expandConnectorMultiCloudGatewaySegmentOptions(d.Get("segment_options").([]interface{}), m)
+func generateConnectorLumenIntelligentGatewayRequest(d *schema.ResourceData, m interface{}) (*alkira.ConnectorLumenIntelligentGateway, error) {
+	segmentOptions, err := expandConnectorLumenIntelligentGatewaySegmentOptions(d.Get("segment_options").([]interface{}), m)
 	if err != nil {
 		return nil, err
 	}
 	old, new := d.GetChange("instance")
 
-	return &alkira.ConnectorMultiCloudGateway{
-		Name:                d.Get("name").(string),
-		Description:         d.Get("description").(string),
-		Cxp:                 d.Get("cxp").(string),
-		Group:               d.Get("group").(string),
-		Size:                d.Get("size").(string),
-		Enabled:             d.Get("enabled").(bool),
-		BillingTags:         convertTypeSetToIntList(d.Get("billing_tag_ids").(*schema.Set)),
-		MultiCloudGatewayId: d.Get("multi_cloud_gateway_id").(int),
-		LoopbackPrefix:      d.Get("loopback_prefix").(string),
-		SegmentOptions:      segmentOptions,
-		Instances:           expandConnectorMultiCloudGatewayInstances(new.([]interface{}), old.([]interface{})),
+	return &alkira.ConnectorLumenIntelligentGateway{
+		Name:                      d.Get("name").(string),
+		Description:               d.Get("description").(string),
+		Cxp:                       d.Get("cxp").(string),
+		Group:                     d.Get("group").(string),
+		Size:                      d.Get("size").(string),
+		Enabled:                   d.Get("enabled").(bool),
+		BillingTags:               convertTypeSetToIntList(d.Get("billing_tag_ids").(*schema.Set)),
+		LumenIntelligentGatewayId: d.Get("lumen_intelligent_gateway_id").(int),
+		LoopbackPrefix:            d.Get("loopback_prefix").(string),
+		SegmentOptions:            segmentOptions,
+		Instances:                 expandConnectorLumenIntelligentGatewayInstances(new.([]interface{}), old.([]interface{})),
 	}, nil
 }
 
-func setConnectorMultiCloudGateway(d *schema.ResourceData, connector *alkira.ConnectorMultiCloudGateway, m interface{}) diag.Diagnostics {
-	segmentOptions, err := flattenConnectorMultiCloudGatewaySegmentOptions(connector.SegmentOptions, m)
+func setConnectorLumenIntelligentGateway(d *schema.ResourceData, connector *alkira.ConnectorLumenIntelligentGateway, m interface{}) diag.Diagnostics {
+	segmentOptions, err := flattenConnectorLumenIntelligentGatewaySegmentOptions(connector.SegmentOptions, m)
 	if err != nil {
 		return diag.FromErr(err)
 	}
@@ -190,13 +190,13 @@ func setConnectorMultiCloudGateway(d *schema.ResourceData, connector *alkira.Con
 	d.Set("size", connector.Size)
 	d.Set("enabled", connector.Enabled)
 	d.Set("billing_tag_ids", connector.BillingTags)
-	d.Set("multi_cloud_gateway_id", connector.MultiCloudGatewayId)
+	d.Set("lumen_intelligent_gateway_id", connector.LumenIntelligentGatewayId)
 	d.Set("loopback_prefix", connector.LoopbackPrefix)
 	d.Set("implicit_group_id", connector.ImplicitGroupId)
 	if err := d.Set("segment_options", segmentOptions); err != nil {
 		return diag.FromErr(err)
 	}
-	ordered := orderInstancesByPriorState(flattenConnectorMultiCloudGatewayInstances(connector.Instances), d.Get("instance").([]interface{}))
+	ordered := orderInstancesByPriorState(flattenConnectorLumenIntelligentGatewayInstances(connector.Instances), d.Get("instance").([]interface{}))
 	if err := d.Set("instance", ordered); err != nil {
 		return diag.FromErr(err)
 	}

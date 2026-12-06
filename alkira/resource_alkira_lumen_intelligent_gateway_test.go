@@ -18,9 +18,9 @@ import (
 
 func mcgwResource(t *testing.T) *schema.Resource {
 	t.Helper()
-	r := Provider().ResourcesMap["alkira_multi_cloud_gateway"]
+	r := Provider().ResourcesMap["alkira_lumen_intelligent_gateway"]
 	if r == nil {
-		t.Fatal("alkira_multi_cloud_gateway resource is not registered")
+		t.Fatal("alkira_lumen_intelligent_gateway resource is not registered")
 	}
 	return r
 }
@@ -34,7 +34,7 @@ func mcgwClient(t *testing.T, handler func(*http.Request) (int, string)) *client
 	c.Logger = nil
 	c.RetryMax = 0
 	c.HTTPClient.Transport = mcgwTransport(func(r *http.Request) (*http.Response, error) {
-		if !strings.HasPrefix(r.URL.Path, "/tenantnetworks/1/multi-cloud-gateways") {
+		if !strings.HasPrefix(r.URL.Path, "/tenantnetworks/1/lumen-intelligent-gateways") {
 			t.Errorf("unexpected path: %s", r.URL.Path)
 		}
 		code, body := handler(r)
@@ -106,7 +106,7 @@ func TestTierAndDescriptionUpdateInPlace(t *testing.T) {
 			c := mcgwClient(t, func(req *http.Request) (int, string) {
 				if req.Method == "PUT" {
 					puts++
-					if req.URL.Path != "/tenantnetworks/1/multi-cloud-gateways/42" {
+					if req.URL.Path != "/tenantnetworks/1/lumen-intelligent-gateways/42" {
 						t.Error(req.URL.Path)
 					}
 					var body map[string]interface{}
@@ -268,7 +268,7 @@ func TestCreateSendsBillingAccountNumber(t *testing.T) {
 	}
 }
 
-func TestMultiCloudGatewayImportAndDelete(t *testing.T) {
+func TestLumenIntelligentGatewayImportAndDelete(t *testing.T) {
 	r := mcgwResource(t)
 	for _, code := range []int{200, 404} {
 		t.Run(fmt.Sprint(code), func(t *testing.T) {
@@ -294,7 +294,7 @@ func TestMultiCloudGatewayImportAndDelete(t *testing.T) {
 	}
 	d.SetId("42")
 	c := mcgwClient(t, func(req *http.Request) (int, string) {
-		if req.Method != "DELETE" || req.URL.Path != "/tenantnetworks/1/multi-cloud-gateways/42" {
+		if req.Method != "DELETE" || req.URL.Path != "/tenantnetworks/1/lumen-intelligent-gateways/42" {
 			t.Errorf("unexpected delete: %s %s", req.Method, req.URL.Path)
 		}
 		return 204, ""

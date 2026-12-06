@@ -1,13 +1,13 @@
 ---
-page_title: "alkira_multi_cloud_gateway Resource - terraform-provider-alkira"
+page_title: "alkira_lumen_intelligent_gateway Resource - terraform-provider-alkira"
 subcategory: ""
 description: |-
-  Manage a Multi-Cloud Gateway. Create and update wait until the gateway is PROVISIONED. An external gateway (created in Lumen Connect rather than from Alkira) cannot be deleted from Alkira, so terraform destroy fails for an imported external gateway.
+  Manage a Lumen Intelligent Gateway. Create and update wait until the gateway is PROVISIONED. An external gateway (created in Lumen Connect rather than from Alkira) cannot be deleted from Alkira, so terraform destroy fails for an imported external gateway.
 ---
 
-# alkira_multi_cloud_gateway (Resource)
+# alkira_lumen_intelligent_gateway (Resource)
 
-Manage a Multi-Cloud Gateway. Create and update wait until the gateway is PROVISIONED. An external gateway (created in Lumen Connect rather than from Alkira) cannot be deleted from Alkira, so `terraform destroy` fails for an imported external gateway.
+Manage a Lumen Intelligent Gateway. Create and update wait until the gateway is PROVISIONED. An external gateway (created in Lumen Connect rather than from Alkira) cannot be deleted from Alkira, so `terraform destroy` fails for an imported external gateway.
 
 Changing `tier` or `description` updates the gateway in place. Changing `name`
 or `billing_account_number` replaces it. Creation fails if the gateway enters
@@ -19,10 +19,10 @@ expires. The default update timeout is 20 minutes.
 ## Example Usage
 
 ```terraform
-resource "alkira_multi_cloud_gateway" "example" {
+resource "alkira_lumen_intelligent_gateway" "example" {
   name                   = "example-gateway"
   tier                   = "10GBPS"
-  description            = "Multi-Cloud Gateway managed by Terraform"
+  description            = "Lumen Intelligent Gateway managed by Terraform"
   billing_account_number = "1-1ABCDE-F"
 }
 ```
@@ -62,5 +62,5 @@ Import using the Alkira gateway ID:
 
 ```shell
 #!/bin/sh
-terraform import alkira_multi_cloud_gateway.example 12345
+terraform import alkira_lumen_intelligent_gateway.example 12345
 ```

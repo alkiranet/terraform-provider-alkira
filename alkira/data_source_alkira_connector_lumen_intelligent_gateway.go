@@ -8,15 +8,15 @@ import (
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
-func dataSourceAlkiraConnectorMultiCloudGateway() *schema.Resource {
+func dataSourceAlkiraConnectorLumenIntelligentGateway() *schema.Resource {
 	return &schema.Resource{
-		Description: "Use this data source to get an existing Multi-Cloud Gateway connector.",
+		Description: "Use this data source to get an existing Lumen Intelligent Gateway connector.",
 
-		ReadContext: dataSourceAlkiraConnectorMultiCloudGatewayRead,
+		ReadContext: dataSourceAlkiraConnectorLumenIntelligentGatewayRead,
 
 		Schema: map[string]*schema.Schema{
 			"name": {
-				Description: "The name of the Multi-Cloud Gateway connector.",
+				Description: "The name of the Lumen Intelligent Gateway connector.",
 				Type:        schema.TypeString,
 				Required:    true,
 			},
@@ -29,8 +29,8 @@ func dataSourceAlkiraConnectorMultiCloudGateway() *schema.Resource {
 	}
 }
 
-func dataSourceAlkiraConnectorMultiCloudGatewayRead(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
-	api := alkira.NewConnectorMultiCloudGateway(m.(*alkira.AlkiraClient))
+func dataSourceAlkiraConnectorLumenIntelligentGatewayRead(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
+	api := alkira.NewConnectorLumenIntelligentGateway(m.(*alkira.AlkiraClient))
 
 	connector, _, err := api.GetByName(d.Get("name").(string))
 
