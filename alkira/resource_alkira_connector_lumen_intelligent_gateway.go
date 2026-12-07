@@ -10,13 +10,13 @@ import (
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
 )
 
-func resourceAlkiraConnectorMultiCloudGateway() *schema.Resource {
+func resourceAlkiraConnectorLumenIntelligentGateway() *schema.Resource {
 	return &schema.Resource{
-		Description:   "Manage a Multi-Cloud Gateway connector.",
-		CreateContext: resourceConnectorMultiCloudGatewayCreate,
-		ReadContext:   resourceConnectorMultiCloudGatewayRead,
-		UpdateContext: warnOnFailedStateUpdate(resourceConnectorMultiCloudGatewayUpdate),
-		DeleteContext: resourceConnectorMultiCloudGatewayDelete,
+		Description:   "Manage a Lumen Intelligent Gateway connector.",
+		CreateContext: resourceConnectorLumenIntelligentGatewayCreate,
+		ReadContext:   resourceConnectorLumenIntelligentGatewayRead,
+		UpdateContext: warnOnFailedStateUpdate(resourceConnectorLumenIntelligentGatewayUpdate),
+		DeleteContext: resourceConnectorLumenIntelligentGatewayDelete,
 		CustomizeDiff: func(ctx context.Context, d *schema.ResourceDiff, m interface{}) error {
 			client := m.(*alkira.AlkiraClient)
 
@@ -26,9 +26,9 @@ func resourceAlkiraConnectorMultiCloudGateway() *schema.Resource {
 				d.SetNew("provision_state", "SUCCESS")
 			}
 
-			return validateMultiCloudGatewayOnRampRegions(d.Get("instance").([]interface{}))
+			return validateLumenIntelligentGatewayOnRampRegions(d.Get("instance").([]interface{}))
 		},
-		Importer: &schema.ResourceImporter{StateContext: importWithReadValidation(resourceConnectorMultiCloudGatewayRead)},
+		Importer: &schema.ResourceImporter{StateContext: importWithReadValidation(resourceConnectorLumenIntelligentGatewayRead)},
 		Schema: map[string]*schema.Schema{
 			"name":        {Type: schema.TypeString, Required: true, Description: "Name of the connector."},
 			"description": {Type: schema.TypeString, Optional: true, Description: "Description of the connector."},
@@ -36,7 +36,7 @@ func resourceAlkiraConnectorMultiCloudGateway() *schema.Resource {
 				Type:        schema.TypeString,
 				Required:    true,
 				ForceNew:    true,
-				Description: "CXP where the connector is provisioned. Only AWS CXPs support a Multi-Cloud Gateway connector.",
+				Description: "CXP where the connector is provisioned. Only AWS CXPs support a Lumen Intelligent Gateway connector.",
 			},
 			"size": {
 				Type:         schema.TypeString,
@@ -57,11 +57,11 @@ func resourceAlkiraConnectorMultiCloudGateway() *schema.Resource {
 				Type:     schema.TypeInt,
 				Computed: true,
 			},
-			"multi_cloud_gateway_id": {
+			"lumen_intelligent_gateway_id": {
 				Type:        schema.TypeInt,
 				Required:    true,
 				ForceNew:    true,
-				Description: "ID of the `alkira_multi_cloud_gateway` this connector attaches to. The gateway must be `PROVISIONED`.",
+				Description: "ID of the `alkira_lumen_intelligent_gateway` this connector attaches to. The gateway must be `PROVISIONED`.",
 			},
 			"loopback_prefix": {
 				Type:         schema.TypeString,
@@ -137,10 +137,10 @@ func resourceAlkiraConnectorMultiCloudGateway() *schema.Resource {
 	}
 }
 
-func resourceConnectorMultiCloudGatewayCreate(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
+func resourceConnectorLumenIntelligentGatewayCreate(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
 	client := m.(*alkira.AlkiraClient)
-	api := alkira.NewConnectorMultiCloudGateway(client)
-	request, err := generateConnectorMultiCloudGatewayRequest(d, m)
+	api := alkira.NewConnectorLumenIntelligentGateway(client)
+	request, err := generateConnectorLumenIntelligentGatewayRequest(d, m)
 	if err != nil {
 		return diag.FromErr(err)
 	}
@@ -151,7 +151,7 @@ func resourceConnectorMultiCloudGatewayCreate(ctx context.Context, d *schema.Res
 	d.SetId(connector.Id.String())
 	if client.Validate && valErr != nil {
 		var diags diag.Diagnostics
-		readDiags := resourceConnectorMultiCloudGatewayRead(ctx, d, m)
+		readDiags := resourceConnectorLumenIntelligentGatewayRead(ctx, d, m)
 		if readDiags.HasError() {
 			diags = append(diags, readDiags...)
 		}
@@ -177,12 +177,12 @@ func resourceConnectorMultiCloudGatewayCreate(ctx context.Context, d *schema.Res
 		}
 	}
 
-	return resourceConnectorMultiCloudGatewayRead(ctx, d, m)
+	return resourceConnectorLumenIntelligentGatewayRead(ctx, d, m)
 }
 
-func resourceConnectorMultiCloudGatewayRead(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
+func resourceConnectorLumenIntelligentGatewayRead(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
 	client := m.(*alkira.AlkiraClient)
-	connector, provState, err := alkira.NewConnectorMultiCloudGateway(client).GetById(d.Id())
+	connector, provState, err := alkira.NewConnectorLumenIntelligentGateway(client).GetById(d.Id())
 	if err != nil {
 		return diag.Diagnostics{{
 			Severity: diag.Warning,
@@ -191,7 +191,7 @@ func resourceConnectorMultiCloudGatewayRead(ctx context.Context, d *schema.Resou
 		}}
 	}
 
-	if diags := setConnectorMultiCloudGateway(d, connector, m); diags.HasError() {
+	if diags := setConnectorLumenIntelligentGateway(d, connector, m); diags.HasError() {
 		return diags
 	}
 
@@ -203,19 +203,19 @@ func resourceConnectorMultiCloudGatewayRead(ctx context.Context, d *schema.Resou
 	return nil
 }
 
-func resourceConnectorMultiCloudGatewayUpdate(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
+func resourceConnectorLumenIntelligentGatewayUpdate(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
 	client := m.(*alkira.AlkiraClient)
-	request, err := generateConnectorMultiCloudGatewayRequest(d, m)
+	request, err := generateConnectorLumenIntelligentGatewayRequest(d, m)
 	if err != nil {
 		return diag.FromErr(err)
 	}
-	provState, err, valErr, provErr := alkira.NewConnectorMultiCloudGateway(client).Update(d.Id(), request)
+	provState, err, valErr, provErr := alkira.NewConnectorLumenIntelligentGateway(client).Update(d.Id(), request)
 	if err != nil {
 		return diag.FromErr(err)
 	}
 	if client.Validate && valErr != nil {
 		var diags diag.Diagnostics
-		readDiags := resourceConnectorMultiCloudGatewayRead(ctx, d, m)
+		readDiags := resourceConnectorLumenIntelligentGatewayRead(ctx, d, m)
 		if readDiags.HasError() {
 			diags = append(diags, readDiags...)
 		}
@@ -241,14 +241,14 @@ func resourceConnectorMultiCloudGatewayUpdate(ctx context.Context, d *schema.Res
 		}
 	}
 
-	return resourceConnectorMultiCloudGatewayRead(ctx, d, m)
+	return resourceConnectorLumenIntelligentGatewayRead(ctx, d, m)
 }
 
-func resourceConnectorMultiCloudGatewayDelete(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
+func resourceConnectorLumenIntelligentGatewayDelete(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
 	client := m.(*alkira.AlkiraClient)
-	_, err, valErr, provErr := alkira.NewConnectorMultiCloudGateway(client).Delete(d.Id())
+	_, err, valErr, provErr := alkira.NewConnectorLumenIntelligentGateway(client).Delete(d.Id())
 	if err != nil {
-		return diag.FromErr(fmt.Errorf("deleting multi-cloud gateway connector %s: %w", d.Id(), err))
+		return diag.FromErr(fmt.Errorf("deleting Lumen Intelligent Gateway connector %s: %w", d.Id(), err))
 	}
 	d.SetId("")
 

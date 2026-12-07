@@ -30,26 +30,26 @@ func mcgwConnectorClient(t *testing.T, handler func(*http.Request) (int, string)
 	return &client.AlkiraClient{Client: c, URI: "https://example.invalid", TenantNetworkId: "1"}
 }
 
-// TestConnectorMultiCloudGatewayReadSetsOnRampRegion: Read sets each instance's on_ramp_region
+// TestConnectorLumenIntelligentGatewayReadSetsOnRampRegion: Read sets each instance's on_ramp_region
 // from the API response, matched by instance, not by list position.
-func TestConnectorMultiCloudGatewayReadSetsOnRampRegion(t *testing.T) {
-	r := Provider().ResourcesMap["alkira_connector_multi_cloud_gateway"]
+func TestConnectorLumenIntelligentGatewayReadSetsOnRampRegion(t *testing.T) {
+	r := Provider().ResourcesMap["alkira_connector_lumen_intelligent_gateway"]
 	if r == nil {
-		t.Fatal("alkira_connector_multi_cloud_gateway resource is not registered")
+		t.Fatal("alkira_connector_lumen_intelligent_gateway resource is not registered")
 	}
 
 	d := schema.TestResourceDataRaw(t, r.Schema, nil)
 	d.SetId("42")
 
 	connectorJSON := `{"id":42,"name":"test","cxp":"US-WEST","size":"SMALL","enabled":true,` +
-		`"multiCloudGatewayId":1,"loopbackPrefix":"10.0.0.0/26",` +
+		`"lumenIntelligentGatewayId":1,"loopbackPrefix":"10.0.0.0/26",` +
 		`"segmentOptions":[{"segmentName":"segment1"}],` +
 		`"instances":[{"id":1,"name":"a","onRampRegion":"us-east-1 - US East (N. Virginia) - Reston"},` +
 		`{"id":2,"name":"b","onRampRegion":"us-east-1 - US East (N. Virginia) - Ashburn 100G"}]}`
 
 	c := mcgwConnectorClient(t, func(req *http.Request) (int, string) {
 		switch {
-		case req.Method == "GET" && req.URL.Path == "/tenantnetworks/1/multi-cloud-gateway-connectors/42":
+		case req.Method == "GET" && req.URL.Path == "/tenantnetworks/1/lumen-intelligent-gateway-connectors/42":
 			return 200, connectorJSON
 		case req.Method == "GET" && strings.HasPrefix(req.URL.Path, "/tenantnetworks/1/segments"):
 			return 200, `[{"id":1,"name":"segment1"}]`
@@ -81,21 +81,21 @@ func TestConnectorMultiCloudGatewayReadSetsOnRampRegion(t *testing.T) {
 	}
 }
 
-// TestConnectorMultiCloudGatewayUpdateRemovesInstance exercises the real Update path
-// (generateConnectorMultiCloudGatewayRequest + d.GetChange): state has instances [a:1, b:2, c:3],
+// TestConnectorLumenIntelligentGatewayUpdateRemovesInstance exercises the real Update path
+// (generateConnectorLumenIntelligentGatewayRequest + d.GetChange): state has instances [a:1, b:2, c:3],
 // config removes b, and the PUT body sent must carry instances [{id:1,name:a},{id:3,name:c}].
-func TestConnectorMultiCloudGatewayUpdateRemovesInstance(t *testing.T) {
-	r := Provider().ResourcesMap["alkira_connector_multi_cloud_gateway"]
+func TestConnectorLumenIntelligentGatewayUpdateRemovesInstance(t *testing.T) {
+	r := Provider().ResourcesMap["alkira_connector_lumen_intelligent_gateway"]
 	if r == nil {
-		t.Fatal("alkira_connector_multi_cloud_gateway resource is not registered")
+		t.Fatal("alkira_connector_lumen_intelligent_gateway resource is not registered")
 	}
 
 	oldValues := map[string]interface{}{
-		"name":                   "test",
-		"cxp":                    "US-WEST",
-		"size":                   "SMALL",
-		"multi_cloud_gateway_id": 1,
-		"loopback_prefix":        "10.0.0.0/26",
+		"name":                         "test",
+		"cxp":                          "US-WEST",
+		"size":                         "SMALL",
+		"lumen_intelligent_gateway_id": 1,
+		"loopback_prefix":              "10.0.0.0/26",
 		"segment_options": []interface{}{
 			map[string]interface{}{"segment_id": "1"},
 		},
@@ -109,11 +109,11 @@ func TestConnectorMultiCloudGatewayUpdateRemovesInstance(t *testing.T) {
 	old.SetId("42")
 
 	newValues := map[string]interface{}{
-		"name":                   "test",
-		"cxp":                    "US-WEST",
-		"size":                   "SMALL",
-		"multi_cloud_gateway_id": 1,
-		"loopback_prefix":        "10.0.0.0/26",
+		"name":                         "test",
+		"cxp":                          "US-WEST",
+		"size":                         "SMALL",
+		"lumen_intelligent_gateway_id": 1,
+		"loopback_prefix":              "10.0.0.0/26",
 		"segment_options": []interface{}{
 			map[string]interface{}{"segment_id": "1"},
 		},
@@ -124,14 +124,14 @@ func TestConnectorMultiCloudGatewayUpdateRemovesInstance(t *testing.T) {
 	}
 
 	connectorJSON := `{"id":42,"name":"test","cxp":"US-WEST","size":"SMALL","enabled":true,` +
-		`"multiCloudGatewayId":1,"loopbackPrefix":"10.0.0.0/26",` +
+		`"lumenIntelligentGatewayId":1,"loopbackPrefix":"10.0.0.0/26",` +
 		`"segmentOptions":[{"segmentName":"segment1"}],` +
 		`"instances":[{"id":1,"name":"a","onRampRegion":"r1"},{"id":3,"name":"c","onRampRegion":"r3"}]}`
 
 	var puts int
 	c := mcgwConnectorClient(t, func(req *http.Request) (int, string) {
 		switch {
-		case req.Method == "PUT" && req.URL.Path == "/tenantnetworks/1/multi-cloud-gateway-connectors/42":
+		case req.Method == "PUT" && req.URL.Path == "/tenantnetworks/1/lumen-intelligent-gateway-connectors/42":
 			puts++
 			var body map[string]interface{}
 			if err := json.NewDecoder(req.Body).Decode(&body); err != nil {
@@ -155,7 +155,7 @@ func TestConnectorMultiCloudGatewayUpdateRemovesInstance(t *testing.T) {
 				}
 			}
 			return 200, connectorJSON
-		case req.Method == "GET" && req.URL.Path == "/tenantnetworks/1/multi-cloud-gateway-connectors/42":
+		case req.Method == "GET" && req.URL.Path == "/tenantnetworks/1/lumen-intelligent-gateway-connectors/42":
 			return 200, connectorJSON
 		case req.Method == "GET" && req.URL.Path == "/tenantnetworks/1/segments/1":
 			return 200, `{"id":1,"name":"segment1"}`

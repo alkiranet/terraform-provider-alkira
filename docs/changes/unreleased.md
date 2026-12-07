@@ -102,10 +102,10 @@ On `alkira_connector_vmware_sdwan`, a changed `activation_code` in a `virtual_ed
 
 **Impact:** a changed `activation_code` now takes effect on apply. State written by `terraform import` holds no `activation_code`, so the first apply after an import updates every edge's credential with the configured code. No state migration is required.
 
-## New resources and data sources — Multi-Cloud Gateway (AK-75850, AK-76193, AK-76432, AK-76448)
+## New resources and data sources — Lumen Intelligent Gateway
 
-- `alkira_multi_cloud_gateway` (resource and data source) manages a Lumen Multi-Cloud Gateway. Create waits until the gateway is `PROVISIONED`. Changing `tier` or `description` updates the gateway in place. Changing `name` or `billing_account_number` replaces it. The read-only `external` is `true` for a gateway created in Lumen Connect rather than from Alkira. Such a gateway can be imported but not deleted from Alkira, so `terraform destroy` fails for it.
-- `alkira_connector_multi_cloud_gateway` (resource and data source) attaches a connector on an AWS CXP to a provisioned gateway. On update, `instance` blocks are matched to stored instances by `name`, so a renamed block replaces that instance. Each instance's `on_ramp_region` can change only before the instance is provisioned. `implicit_group_id` is read-only.
+- `alkira_lumen_intelligent_gateway` (resource and data source) manages a Lumen Intelligent Gateway. Create waits until the gateway is `PROVISIONED`. Changing `tier` or `description` updates the gateway in place. Changing `name` or `billing_account_number` replaces it. The read-only `external` is `true` for a gateway created in Lumen Connect rather than from Alkira. Such a gateway can be imported but not deleted from Alkira, so `terraform destroy` fails for it.
+- `alkira_connector_lumen_intelligent_gateway` (resource and data source) attaches a connector on an AWS CXP to a provisioned gateway. Its gateway attribute is `lumen_intelligent_gateway_id`. On update, `instance` blocks are matched to stored instances by `on_ramp_region` first, then by `name`. Each instance's `on_ramp_region` can change only before the instance is provisioned. `implicit_group_id` is read-only.
 
 **Impact:** new types only. No effect on existing configurations or state.
 

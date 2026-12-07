@@ -8,10 +8,10 @@ import (
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
-func dataSourceAlkiraMultiCloudGateway() *schema.Resource {
+func dataSourceAlkiraLumenIntelligentGateway() *schema.Resource {
 	return &schema.Resource{
-		Description: "Retrieve an existing Multi-Cloud Gateway by its exact name. The lookup searches all pages and fails with the match count if zero or multiple gateways have that name.",
-		ReadContext: dataSourceAlkiraMultiCloudGatewayRead,
+		Description: "Retrieve an existing Lumen Intelligent Gateway by its exact name. The lookup searches all pages and fails with the match count if zero or multiple gateways have that name.",
+		ReadContext: dataSourceAlkiraLumenIntelligentGatewayRead,
 		Schema: map[string]*schema.Schema{
 			"name": {
 				Description: "The exact name of the gateway.",
@@ -47,12 +47,12 @@ func dataSourceAlkiraMultiCloudGateway() *schema.Resource {
 	}
 }
 
-func dataSourceAlkiraMultiCloudGatewayRead(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
-	gateway, _, err := alkira.GetMultiCloudGatewayByName(m.(*alkira.AlkiraClient), d.Get("name").(string))
+func dataSourceAlkiraLumenIntelligentGatewayRead(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
+	gateway, _, err := alkira.GetLumenIntelligentGatewayByName(m.(*alkira.AlkiraClient), d.Get("name").(string))
 	if err != nil {
 		return diag.FromErr(err)
 	}
-	if diags := setMultiCloudGatewayFields(d, gateway, "native_id", "tier", "billing_account_number", "state", "external"); diags.HasError() {
+	if diags := setLumenIntelligentGatewayFields(d, gateway, "native_id", "tier", "billing_account_number", "state", "external"); diags.HasError() {
 		return diags
 	}
 	d.SetId(gateway.Id.String())
