@@ -13,7 +13,7 @@ import (
 
 func resourceAlkiraMultiCloudGateway() *schema.Resource {
 	return &schema.Resource{
-		Description:   "Manage a Multi-Cloud Gateway. Create and update wait until the gateway is PROVISIONED. An external gateway (created in Lumen Connect rather than from Alkira) cannot be deleted from Alkira, so `terraform destroy` fails for an imported external gateway.",
+		Description:   "Manage a Multi-Cloud Gateway. Create and update wait until the gateway is PROVISIONED. An external gateway (created in Lumen Connect rather than from Alkira) cannot be deleted from Alkira, so `terraform destroy` fails for an imported external gateway. (**BETA**)",
 		CreateContext: resourceMultiCloudGatewayCreate,
 		ReadContext:   resourceMultiCloudGatewayRead,
 		UpdateContext: resourceMultiCloudGatewayUpdate,

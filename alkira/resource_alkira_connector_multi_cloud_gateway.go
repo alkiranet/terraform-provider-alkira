@@ -12,7 +12,7 @@ import (
 
 func resourceAlkiraConnectorMultiCloudGateway() *schema.Resource {
 	return &schema.Resource{
-		Description:   "Manage a Multi-Cloud Gateway connector.",
+		Description:   "Manage a Multi-Cloud Gateway connector. (**BETA**)",
 		CreateContext: resourceConnectorMultiCloudGatewayCreate,
 		ReadContext:   resourceConnectorMultiCloudGatewayRead,
 		UpdateContext: warnOnFailedStateUpdate(resourceConnectorMultiCloudGatewayUpdate),

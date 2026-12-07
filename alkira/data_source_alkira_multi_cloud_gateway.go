@@ -10,7 +10,7 @@ import (
 
 func dataSourceAlkiraMultiCloudGateway() *schema.Resource {
 	return &schema.Resource{
-		Description: "Retrieve an existing Multi-Cloud Gateway by its exact name. The lookup searches all pages and fails with the match count if zero or multiple gateways have that name.",
+		Description: "Retrieve an existing Multi-Cloud Gateway by its exact name. The lookup searches all pages and fails with the match count if zero or multiple gateways have that name. (**BETA**)",
 		ReadContext: dataSourceAlkiraMultiCloudGatewayRead,
 		Schema: map[string]*schema.Schema{
 			"name": {

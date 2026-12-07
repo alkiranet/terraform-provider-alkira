@@ -10,7 +10,7 @@ import (
 
 func dataSourceAlkiraConnectorMerakiSDWAN() *schema.Resource {
 	return &schema.Resource{
-		Description: "Use this data source to get an existing Cisco Meraki SD-WAN connector.",
+		Description: "Use this data source to get an existing Cisco Meraki SD-WAN connector. (**BETA**)",
 
 		ReadContext: dataSourceAlkiraConnectorMerakiSDWANRead,
 

@@ -3,12 +3,12 @@
 page_title: "alkira_connector_multi_cloud_gateway Data Source - terraform-provider-alkira"
 subcategory: ""
 description: |-
-  Use this data source to get an existing Multi-Cloud Gateway connector.
+  Use this data source to get an existing Multi-Cloud Gateway connector. (BETA)
 ---
 
 # alkira_connector_multi_cloud_gateway (Data Source)
 
-Use this data source to get an existing Multi-Cloud Gateway connector.
+Use this data source to get an existing Multi-Cloud Gateway connector. (**BETA**)
 
 ## Example Usage
 

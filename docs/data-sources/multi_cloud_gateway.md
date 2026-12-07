@@ -3,12 +3,12 @@
 page_title: "alkira_multi_cloud_gateway Data Source - terraform-provider-alkira"
 subcategory: ""
 description: |-
-  Retrieve an existing Multi-Cloud Gateway by its exact name. The lookup searches all pages and fails with the match count if zero or multiple gateways have that name.
+  Retrieve an existing Multi-Cloud Gateway by its exact name. The lookup searches all pages and fails with the match count if zero or multiple gateways have that name. (BETA)
 ---
 
 # alkira_multi_cloud_gateway (Data Source)
 
-Retrieve an existing Multi-Cloud Gateway by its exact name. The lookup searches all pages and fails with the match count if zero or multiple gateways have that name.
+Retrieve an existing Multi-Cloud Gateway by its exact name. The lookup searches all pages and fails with the match count if zero or multiple gateways have that name. (**BETA**)
 
 
 

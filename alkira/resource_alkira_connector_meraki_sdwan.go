@@ -13,7 +13,7 @@ import (
 
 func resourceAlkiraConnectorMerakiSDWAN() *schema.Resource {
 	return &schema.Resource{
-		Description:   "Manage Cisco Meraki SD-WAN Connector.",
+		Description:   "Manage Cisco Meraki SD-WAN Connector. (**BETA**)",
 		CreateContext: resourceConnectorMerakiSDWANCreate,
 		ReadContext:   resourceConnectorMerakiSDWANRead,
 		UpdateContext: warnOnFailedStateUpdate(resourceConnectorMerakiSDWANUpdate),
