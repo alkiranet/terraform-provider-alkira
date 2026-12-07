@@ -10,7 +10,7 @@ import (
 
 func dataSourceAlkiraConnectorMultiCloudGateway() *schema.Resource {
 	return &schema.Resource{
-		Description: "Use this data source to get an existing Multi-Cloud Gateway connector.",
+		Description: "Use this data source to get an existing Multi-Cloud Gateway connector. (**BETA**)",
 
 		ReadContext: dataSourceAlkiraConnectorMultiCloudGatewayRead,
 

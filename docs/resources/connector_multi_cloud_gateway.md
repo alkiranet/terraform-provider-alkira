@@ -2,12 +2,12 @@
 page_title: "alkira_connector_multi_cloud_gateway Resource - terraform-provider-alkira"
 subcategory: ""
 description: |-
-  Manage a Multi-Cloud Gateway connector.
+  Manage a Multi-Cloud Gateway connector. (BETA)
 ---
 
 # alkira_connector_multi_cloud_gateway (Resource)
 
-Manage a Multi-Cloud Gateway connector.
+Manage a Multi-Cloud Gateway connector. (**BETA**)
 
 On update, an `instance` block is matched to its stored instance by `name`, not by its
 position in the list; a renamed block is treated as a new instance and the old one is removed.
