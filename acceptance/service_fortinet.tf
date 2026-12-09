@@ -14,7 +14,7 @@ resource "alkira_service_fortinet" "test1" {
 
   instances {
     name                  = "a-ins1"
-    serial_number         = "test-instance-1"
+    serial_number         = "testinstance1"
     license_key_file_path = "fortinet-test.license"
   }
 
