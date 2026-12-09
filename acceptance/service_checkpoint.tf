@@ -5,7 +5,7 @@ resource "alkira_service_checkpoint" "test" {
 
   license_type = "PAY_AS_YOU_GO"
   size         = "SMALL"
-  version      = "R80.30"
+  version      = "R81.20"
   pdp_ips      = ["10.0.0.1"]
   password     = "Checkpoint123"
 
@@ -56,7 +56,7 @@ resource "alkira_service_checkpoint" "test2" {
   segment_id      = alkira_segment.test1.id
   size            = "LARGE"
   tunnel_protocol = "IPSEC"
-  version         = "R81"
+  version         = "R81.20"
 
   instance {
     name    = "acceptance-checkpoint-2"
