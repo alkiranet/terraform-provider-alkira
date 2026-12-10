@@ -96,9 +96,10 @@ func resourceAlkiraConnectorLumenIntelligentGateway() *schema.Resource {
 							Optional:    true,
 						},
 						"disable_internet_exit": {
-							Description: "Disable internet exit for this segment. Default value is `false`.",
+							Description: "Disable internet exit for this segment. Default value is `true`.",
 							Type:        schema.TypeBool,
 							Optional:    true,
+							Default:     true,
 						},
 					},
 				},

@@ -98,7 +98,7 @@ Required:
 Optional:
 
 - `advertise_on_prem_routes` (Boolean) Advertise on-prem routes. Default value is `false`.
-- `disable_internet_exit` (Boolean) Disable internet exit for this segment. Default value is `false`.
+- `disable_internet_exit` (Boolean) Disable internet exit for this segment. Default value is `true`.
 
 ## Import
 
