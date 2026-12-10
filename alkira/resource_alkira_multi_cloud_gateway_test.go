@@ -18,7 +18,7 @@ import (
 
 func mcgwResource(t *testing.T) *schema.Resource {
 	t.Helper()
-	r := Provider().ResourcesMap["alkira_multi_cloud_gateway"]
+	r := resourceAlkiraMultiCloudGateway()
 	if r == nil {
 		t.Fatal("alkira_multi_cloud_gateway resource is not registered")
 	}

@@ -40,7 +40,7 @@ func TestReadByName(t *testing.T) {
 		{name: "malformed_response", pages: []string{`{"data":`}, offsets: []string{"0"}, wantError: "failed to unmarshal page"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			resource := Provider().DataSourcesMap["alkira_multi_cloud_gateway"]
+			resource := dataSourceAlkiraMultiCloudGateway()
 			if resource == nil {
 				t.Fatal("alkira_multi_cloud_gateway data source is not registered")
 			}

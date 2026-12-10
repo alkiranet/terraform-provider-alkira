@@ -76,7 +76,6 @@ func Provider() *schema.Provider {
 		},
 
 		ResourcesMap: map[string]*schema.Resource{
-			"alkira_multi_cloud_gateway":                                         resourceAlkiraMultiCloudGateway(),
 			"alkira_billing_tag":                                                 resourceAlkiraBillingTag(),
 			"alkira_byoip_prefix":                                                resourceAlkiraByoipPrefix(),
 			"alkira_cloudvisor_account":                                          resourceAlkiraCloudVisorAccount(),
@@ -96,7 +95,6 @@ func Provider() *schema.Provider {
 			"alkira_connector_juniper_sdwan":                                     resourceAlkiraConnectorJuniperSdwan(),
 			"alkira_connector_gcp_vpc":                                           resourceAlkiraConnectorGcpVpc(),
 			"alkira_connector_gcp_interconnect":                                  resourceAlkiraConnectorGcpInterconnect(),
-			"alkira_connector_multi_cloud_gateway":                               resourceAlkiraConnectorMultiCloudGateway(),
 			"alkira_connector_oci_vcn":                                           resourceAlkiraConnectorOciVcn(),
 			"alkira_connector_internet_exit":                                     resourceAlkiraConnectorInternetExit(),
 			"alkira_connector_ipsec":                                             resourceAlkiraConnectorIPSec(),
@@ -154,7 +152,6 @@ func Provider() *schema.Provider {
 			"alkira_service_bluecat":                                             resourceAlkiraBluecat(),
 		},
 		DataSourcesMap: map[string]*schema.Resource{
-			"alkira_multi_cloud_gateway":                dataSourceAlkiraMultiCloudGateway(),
 			"alkira_billing_tag":                        dataSourceAlkiraBillingTag(),
 			"alkira_byoip_prefix":                       dataSourceAlkiraByoipPrefix(),
 			"alkira_byoip":                              dataSourceAlkiraByoip(),
@@ -173,7 +170,6 @@ func Provider() *schema.Provider {
 			"alkira_connector_juniper_sdwan":            dataSourceAlkiraConnectorJuniperSdwan(),
 			"alkira_connector_gcp_vpc":                  dataSourceAlkiraConnectorGcpVpc(),
 			"alkira_connector_gcp_interconnect":         dataSourceAlkiraConnectorGcpInterconnect(),
-			"alkira_connector_multi_cloud_gateway":      dataSourceAlkiraConnectorMultiCloudGateway(),
 			"alkira_connector_internet_exit":            dataSourceAlkiraConnectorInternetExit(),
 			"alkira_connector_ipsec":                    dataSourceAlkiraConnectorIpsec(),
 			"alkira_connector_ipsec_adv":                dataSourceAlkiraConnectorIpsecAdv(),

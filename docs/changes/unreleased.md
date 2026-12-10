@@ -90,18 +90,6 @@ On `alkira_connector_vmware_sdwan`, a changed `activation_code` in a `virtual_ed
 
 **Impact:** a changed `activation_code` now takes effect on apply. State written by `terraform import` holds no `activation_code`, so the first apply after an import updates every edge's credential with the configured code. No state migration is required.
 
-## New resources and data sources (BETA) — Multi-Cloud Gateway (AK-75850, AK-76193, AK-76432, AK-76448)
-
-- `alkira_multi_cloud_gateway` (resource and data source) manages a Lumen Multi-Cloud Gateway. Create waits until the gateway is `PROVISIONED`. Changing `tier` or `description` updates the gateway in place. Changing `name` or `billing_account_number` replaces it. The read-only `external` is `true` for a gateway created in Lumen Connect rather than from Alkira. Such a gateway can be imported but not deleted from Alkira, so `terraform destroy` fails for it.
-- `alkira_connector_multi_cloud_gateway` (resource and data source) attaches a connector on an AWS CXP to a provisioned gateway. On update, `instance` blocks are matched to stored instances by `name`, so a renamed block replaces that instance. Each instance's `on_ramp_region` can change only before the instance is provisioned. `implicit_group_id` is read-only.
-
-**Beta:** these types may change incompatibly in a later release. Changes already merged for the next release:
-
-- `alkira_connector_multi_cloud_gateway.loopback_prefix` is removed, because the loopback addresses come from the segment. A configuration that sets it fails at plan with "Unsupported argument" until the line is removed.
-- `instance.lumen_connection_id` is removed from `alkira_connector_multi_cloud_gateway`.
-
-**Impact:** new types only. No effect on existing configurations or state.
-
 ## New resource and data source (BETA) — Cisco Meraki SD-WAN connector (AK-75744)
 
 `alkira_connector_meraki_sdwan` (resource and data source) manages a Meraki vMX connector on an Azure CXP. Each `instances` block is a vMX identified by `host_name`. Its `auth_token` is `Sensitive` and is stored as an Alkira credential. Changing the token replaces it and redeploys the vMX, and destroying the connector deletes the credential.

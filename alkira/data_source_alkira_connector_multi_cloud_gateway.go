@@ -8,6 +8,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
+//nolint:unused // Not registered in REL69; Multi-Cloud Gateway is enabled in a later release.
 func dataSourceAlkiraConnectorMultiCloudGateway() *schema.Resource {
 	return &schema.Resource{
 		Description: "Use this data source to get an existing Multi-Cloud Gateway connector. (**BETA**)",
@@ -29,6 +30,7 @@ func dataSourceAlkiraConnectorMultiCloudGateway() *schema.Resource {
 	}
 }
 
+//nolint:unused // See dataSourceAlkiraConnectorMultiCloudGateway.
 func dataSourceAlkiraConnectorMultiCloudGatewayRead(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
 	api := alkira.NewConnectorMultiCloudGateway(m.(*alkira.AlkiraClient))
 
