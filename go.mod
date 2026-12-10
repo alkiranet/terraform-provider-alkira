@@ -3,7 +3,7 @@ module github.com/alkiranet/terraform-provider-alkira
 go 1.26
 
 require (
-	github.com/alkiranet/alkira-client-go v1.59.1-0.20261210040457-5e01c1bfeefd
+	github.com/alkiranet/alkira-client-go v1.59.1-0.20261210045019-f6eba7d4e124
 	github.com/hashicorp/go-cty v1.5.0
 	github.com/hashicorp/go-retryablehttp v0.7.7
 	github.com/hashicorp/terraform-plugin-go v0.28.0
