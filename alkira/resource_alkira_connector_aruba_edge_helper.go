@@ -9,6 +9,9 @@ import (
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
+// credentials-java rejects credential names over 256 characters; randomNameSuffix adds 20.
+const arubaEdgeCredentialBaseNameMax = 236
+
 func deflateArubaEdgeInstances(ins []alkira.ArubaEdgeInstance) []map[string]interface{} {
 	var instances []map[string]interface{}
 
@@ -94,11 +97,6 @@ func expandArubaEdgeInstances(in []interface{}, client *alkira.AlkiraClient) ([]
 
 	var instances []alkira.ArubaEdgeInstance
 
-	credentialResponse, err := getAllCredentialsAsCredentialResponseDetails(client)
-	if err != nil {
-		return nil, err
-	}
-
 	for _, v := range in {
 		var name, accountKey, accountName, hostName, id, siteTag string
 		m := v.(map[string]interface{})
@@ -126,7 +124,12 @@ func expandArubaEdgeInstances(in []interface{}, client *alkira.AlkiraClient) ([]
 		if existingCredId, ok := m["credential_id"].(string); ok && existingCredId != "" {
 			credId = existingCredId
 		} else {
-			credId, err = findOrCreateArubaEdgeInstanceCredentialByName(client, credentialResponse, name, accountKey)
+			var err error
+			credentialName := name
+			if len(credentialName) > arubaEdgeCredentialBaseNameMax {
+				credentialName = credentialName[:arubaEdgeCredentialBaseNameMax]
+			}
+			credId, err = createArubaEdgeInstanceCredential(client, credentialName+randomNameSuffix(), accountKey)
 			if err != nil {
 				return nil, err
 			}
@@ -201,32 +204,6 @@ func expandArubaEdgeVrfMappings(in *schema.Set) ([]alkira.ArubaEdgeVRFMappings, 
 	return mappings, nil
 }
 
-func findArubaEdgeInstanceResponseDetailByName(credentials []alkira.CredentialResponseDetail, name string) *alkira.CredentialResponseDetail {
-	for _, c := range credentials {
-		if name == c.Name {
-			return &c
-		}
-	}
-
-	return nil
-}
-
 func createArubaEdgeInstanceCredential(client *alkira.AlkiraClient, name, accountKey string) (string, error) {
 	return client.CreateCredential(name, alkira.CredentialTypeArubaEdgeConnectInstance, alkira.CredentialArubaEdgeConnectInstance{AccountKey: accountKey}, 0)
-}
-
-func findOrCreateArubaEdgeInstanceCredentialByName(client *alkira.AlkiraClient, credentials []alkira.CredentialResponseDetail, name, accountKey string) (string, error) {
-	credential := findArubaEdgeInstanceResponseDetailByName(credentials, name)
-
-	//If credential is not found in existing set create a new one
-	if credential == nil {
-		newCredentialId, err := createArubaEdgeInstanceCredential(client, name, accountKey)
-		if err != nil {
-			return "", err
-		}
-
-		return newCredentialId, nil
-	}
-
-	return credential.Id, nil
 }

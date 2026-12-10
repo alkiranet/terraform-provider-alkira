@@ -2,10 +2,14 @@ package alkira
 
 import (
 	"encoding/json"
+	"io"
+	"net/http"
 	"strconv"
+	"strings"
 	"testing"
 
 	"github.com/alkiranet/alkira-client-go/alkira"
+	"github.com/hashicorp/go-retryablehttp"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -180,4 +184,85 @@ func TestArubaEdgeScaleGroupIdRequest(t *testing.T) {
 		connector := alkira.ConnectorArubaEdge{}
 		assert.Empty(t, connector.ScaleGroupId)
 	})
+}
+
+type arubaEdgeCredentialTransport func(*http.Request) (*http.Response, error)
+
+func (f arubaEdgeCredentialTransport) RoundTrip(r *http.Request) (*http.Response, error) {
+	return f(r)
+}
+
+// arubaEdgeCredentialClient returns a client whose server accepts only credential creates.
+// Any other request, such as a lookup of existing credentials, fails the test.
+func arubaEdgeCredentialClient(t *testing.T, createdNames *[]string) *alkira.AlkiraClient {
+	retryClient := retryablehttp.NewClient()
+	retryClient.Logger = nil
+	retryClient.RetryMax = 0
+	retryClient.HTTPClient.Transport = arubaEdgeCredentialTransport(func(req *http.Request) (*http.Response, error) {
+		if req.Method != http.MethodPost {
+			t.Errorf("unexpected request: %s %s", req.Method, req.URL.Path)
+			return nil, io.EOF
+		}
+		raw, err := io.ReadAll(req.Body)
+		require.NoError(t, err)
+		var payload struct {
+			Name string `json:"name"`
+		}
+		require.NoError(t, json.Unmarshal(raw, &payload))
+		*createdNames = append(*createdNames, payload.Name)
+		body := `{"id":"new-credential-` + strconv.Itoa(len(*createdNames)) + `"}`
+		return &http.Response{StatusCode: 200, Header: make(http.Header), Body: io.NopCloser(strings.NewReader(body)), Request: req}, nil
+	})
+	return &alkira.AlkiraClient{Client: retryClient, URI: "https://example.invalid"}
+}
+
+func arubaEdgeInstanceInput(name, credentialId string) []interface{} {
+	return []interface{}{map[string]interface{}{
+		"name":          name,
+		"account_key":   "key-1",
+		"credential_id": credentialId,
+	}}
+}
+
+func TestExpandArubaEdgeInstancesCredentialName(t *testing.T) {
+	var createdNames []string
+	client := arubaEdgeCredentialClient(t, &createdNames)
+
+	first, err := expandArubaEdgeInstances(arubaEdgeInstanceInput("aruba-1", ""), client)
+	require.NoError(t, err)
+	second, err := expandArubaEdgeInstances(arubaEdgeInstanceInput("aruba-1", ""), client)
+	require.NoError(t, err)
+
+	require.Len(t, createdNames, 2)
+	assert.NotEqual(t, createdNames[0], createdNames[1], "same instance name gives different credential names")
+	for _, name := range createdNames {
+		assert.True(t, strings.HasPrefix(name, "aruba-1"))
+		assert.Greater(t, len(name), len("aruba-1"))
+	}
+	assert.Equal(t, "new-credential-1", first[0].CredentialId, "a new credential is created each time, none is reused by name")
+	assert.Equal(t, "new-credential-2", second[0].CredentialId)
+}
+
+func TestExpandArubaEdgeInstancesCredentialIdKept(t *testing.T) {
+	var createdNames []string
+	client := arubaEdgeCredentialClient(t, &createdNames)
+
+	instances, err := expandArubaEdgeInstances(arubaEdgeInstanceInput("aruba-1", "existing-credential"), client)
+	require.NoError(t, err)
+
+	assert.Equal(t, "existing-credential", instances[0].CredentialId)
+	assert.Empty(t, createdNames, "no credential is created when credential_id is already set")
+}
+
+func TestExpandArubaEdgeInstancesCredentialNameLength(t *testing.T) {
+	var createdNames []string
+	client := arubaEdgeCredentialClient(t, &createdNames)
+	name := strings.Repeat("a", 256)
+
+	_, err := expandArubaEdgeInstances(arubaEdgeInstanceInput(name, ""), client)
+	require.NoError(t, err)
+
+	require.Len(t, createdNames, 1)
+	assert.LessOrEqual(t, len(createdNames[0]), 256, "credential names over 256 characters are rejected by credentials-java")
+	assert.True(t, strings.HasPrefix(createdNames[0], strings.Repeat("a", 236)))
 }
