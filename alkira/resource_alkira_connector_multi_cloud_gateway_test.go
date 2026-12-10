@@ -33,7 +33,7 @@ func mcgwConnectorClient(t *testing.T, handler func(*http.Request) (int, string)
 // TestConnectorMultiCloudGatewayReadSetsOnRampRegion: Read sets each instance's on_ramp_region
 // from the API response, matched by instance, not by list position.
 func TestConnectorMultiCloudGatewayReadSetsOnRampRegion(t *testing.T) {
-	r := Provider().ResourcesMap["alkira_connector_multi_cloud_gateway"]
+	r := resourceAlkiraConnectorMultiCloudGateway()
 	if r == nil {
 		t.Fatal("alkira_connector_multi_cloud_gateway resource is not registered")
 	}
@@ -81,7 +81,7 @@ func TestConnectorMultiCloudGatewayReadSetsOnRampRegion(t *testing.T) {
 // (generateConnectorMultiCloudGatewayRequest + d.GetChange): state has instances [a:1, b:2, c:3],
 // config removes b, and the PUT body sent must carry instances [{id:1,name:a},{id:3,name:c}].
 func TestConnectorMultiCloudGatewayUpdateRemovesInstance(t *testing.T) {
-	r := Provider().ResourcesMap["alkira_connector_multi_cloud_gateway"]
+	r := resourceAlkiraConnectorMultiCloudGateway()
 	if r == nil {
 		t.Fatal("alkira_connector_multi_cloud_gateway resource is not registered")
 	}
