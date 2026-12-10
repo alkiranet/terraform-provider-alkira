@@ -27,7 +27,7 @@ type ConnectorLumenIntelligentGateway struct {
 type ConnectorLumenIntelligentGatewaySegmentOption struct {
 	SegmentName           string `json:"segmentName"`
 	AdvertiseOnPremRoutes bool   `json:"advertiseOnPremRoutes,omitempty"`
-	DisableInternetExit   bool   `json:"disableInternetExit,omitempty"`
+	DisableInternetExit   *bool  `json:"disableInternetExit,omitempty"`
 }
 
 type ConnectorLumenIntelligentGatewayInstance struct {

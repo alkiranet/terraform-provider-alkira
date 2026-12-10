@@ -42,10 +42,11 @@ func expandConnectorLumenIntelligentGatewaySegmentOptions(in []interface{}, m in
 		if err != nil {
 			return nil, err
 		}
+		disableInternetExit := cfg["disable_internet_exit"].(bool)
 		options[i] = alkira.ConnectorLumenIntelligentGatewaySegmentOption{
 			SegmentName:           segmentName,
 			AdvertiseOnPremRoutes: cfg["advertise_on_prem_routes"].(bool),
-			DisableInternetExit:   cfg["disable_internet_exit"].(bool),
+			DisableInternetExit:   &disableInternetExit,
 		}
 	}
 	return options, nil
@@ -61,7 +62,7 @@ func flattenConnectorLumenIntelligentGatewaySegmentOptions(options []alkira.Conn
 		result[i] = map[string]interface{}{
 			"segment_id":               segmentId,
 			"advertise_on_prem_routes": o.AdvertiseOnPremRoutes,
-			"disable_internet_exit":    o.DisableInternetExit,
+			"disable_internet_exit":    o.DisableInternetExit == nil || *o.DisableInternetExit,
 		}
 	}
 	return result, nil
