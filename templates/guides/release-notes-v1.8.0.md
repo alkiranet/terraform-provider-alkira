@@ -9,28 +9,16 @@ description: |-
 
 ## Overview
 
-Version 1.8.0 adds `local_asn` to five connector types, multi-prefix subnets on the Azure VNet connector, and a configurable tunnel protocol on the F5 load balancer. It also introduces a beta Cisco Meraki SD-WAN connector. It fixes perpetual diffs on firewall services, IPSec connectors and routing policies, and fixes import for policy rule lists, UDR lists and Advanced IPSec connectors. Segment IDs are now validated up front, so a wrong value fails in seconds rather than minutes.
-
-Most configurations upgrade without changes. Read **Upgrade Instructions** before upgrading if you use IPSec connectors with `type = "BOTH"` and `bgp_auth_key`, pass segment names or zero-padded IDs where a segment ID is expected, or index `segment_options.groups` by position.
-
----
-
-## New Resources and Data Sources
-
-- **Cisco Meraki SD-WAN Connector (`alkira_connector_meraki_sdwan`) — BETA:** A new resource and data source manage a Meraki vMX connector on an Azure CXP. Each `instances` block is a vMX identified by `host_name`. Its `auth_token` is sensitive and is stored as an Alkira credential. Changing the token replaces the credential and redeploys the vMX.
-  - **Beta:** this type may change incompatibly in the next release. Planned changes: `instances` becomes an ordered list, `instances.public_ip` is removed, and a new `auth_token` creates a new credential, so `credential_id` changes.
+Version 1.8.0 adds a configurable local ASN to five connector types, multi-prefix subnet support for Azure VNet connectors, and a tunnel protocol setting for F5 load balancers. It also fixes perpetual diffs and import issues across firewall services, IPSec connectors, routing policies and policy lists, and gives faster, clearer errors for invalid segment IDs.
 
 ---
 
 ## Enhancements
 
-- **Local ASN on BGP connectors:** A new optional `local_asn` sets the ASN Alkira presents to the BGP peer, in place of the segment's ASN. It's available on `alkira_connector_ipsec` and `alkira_connector_ipsec_adv` (`routing_options`), `alkira_connector_aws_dx` (`instance.segment_options`), `alkira_connector_azure_expressroute` (`segment_options`) and `alkira_connector_gcp_interconnect` (`instances`). Configure the peer to match before applying a change.
-
-- **Azure VNet Connector (`alkira_connector_azure_vnet`) — multi-prefix subnets:** `vnet_subnet` has a new `subnet_cidrs` for an Azure subnet with more than one address prefix, which can now be written as one block. List every prefix of the subnet. This requires the multi-prefix feature to be enabled on the tenant. Single-prefix subnets keep using `subnet_cidr`, and exactly one of the two must be set.
-
-- **F5 Load Balancer (`alkira_service_f5_lb`) — `tunnel_protocol`:** A new `tunnel_protocol`, `GRE` or `VXLAN`. On AWS it must be `VXLAN` to use an ILB. When omitted, the platform default is used (`GRE` on AWS, `VXLAN` on Azure) and read back into state. It can't be changed after the service is provisioned.
-
-- **Segment ID validation:** Every `segment_id` is now checked before the segment lookup. A segment name or a malformed ID used to fail after about four minutes of retries with a server error. It now fails in about a second with a message pointing at `alkira_segment.<name>.id`. `alkira_list_dns_server.segment_id`, `alkira_segment_resource.segment_id` and `alkira_segment_resource_share.designated_segment_id` are validated at plan time. Firewall and load-balancer services now resolve every segment before creating any credential, so a rejected segment no longer leaves orphaned credentials behind.
+- **Local ASN on BGP connectors:** A new optional `local_asn` sets the ASN that Alkira presents to the BGP peer, instead of the segment's ASN. Available on `alkira_connector_ipsec`, `alkira_connector_ipsec_adv`, `alkira_connector_aws_dx`, `alkira_connector_azure_expressroute` and `alkira_connector_gcp_interconnect`. Update the peer's configuration before applying a change.
+- **Azure VNet Connector (`alkira_connector_azure_vnet`):** A subnet with more than one address prefix can now be configured in a single `vnet_subnet` block, using the new `subnet_cidrs`. Requires multi-prefix support to be enabled for the tenant.
+- **F5 Load Balancer (`alkira_service_f5_lb`):** Added `tunnel_protocol` (`GRE` or `VXLAN`). Use `VXLAN` on AWS to deploy an internal load balancer. When omitted, the platform default is used. It can't be changed after the service is provisioned.
+- **Segment IDs:** An invalid `segment_id`, such as a segment name, now fails within seconds with an error explaining what to use, instead of failing after several minutes of retries. A rejected segment no longer leaves unused credentials behind on firewall and load-balancer services.
 
 ---
 
@@ -38,32 +26,29 @@ Most configurations upgrade without changes. Read **Upgrade Instructions** befor
 
 ### State & Drift Fixes
 
-- **Firewall Services (`alkira_service_pan`, `alkira_service_fortinet`, `alkira_service_checkpoint`, `alkira_service_cisco_ftdv`):** Fixed a perpetual diff on `segment_options`. `groups` is now a set, so a different order returned by the platform no longer re-plans the block and sends an update on every apply.
-
-- **IPSec Connectors (`alkira_connector_ipsec`, `alkira_connector_ipsec_adv`):** `routing_options` changes are now visible in plan. Previously the sensitive `bgp_auth_key` masked the whole block, so a change such as removing `local_asn` was hidden. Only `bgp_auth_key` is now masked. A state migration runs automatically. Fixed in the same blocks:
-  - `bgp_auth_key` is now sent for `type = "BOTH"`. It was previously ignored. See Upgrade Instructions.
-  - `alkira_connector_ipsec_adv` no longer shows a diff on every plan for an omitted `availability`, and no longer crashes on refresh when no routing is returned.
-  - `alkira_connector_ipsec` now detects routing options removed outside Terraform.
-
-- **Routing Policy (`alkira_policy_routing`):** `advertise_internet_exit` and `enable_as_override` no longer show a diff on `INBOUND` policies, where they don't apply.
-
-- **Azure VNet Connector (`alkira_connector_azure_vnet`):** `peering_gateway_cxp_id = 0` is now treated the same as omitting it. Configurations generated by import no longer plan a change once a gateway is assigned, and no longer fail on update with "cannot be updated after it is provisioned".
-
-- **VMware SD-WAN Connector (`alkira_connector_vmware_sdwan`):** A changed `activation_code` now updates the instance credential. Previously it was used only on create, and provisioning failed with "Invalid activation key".
+- **Firewall Services (`alkira_service_pan`, `alkira_service_fortinet`, `alkira_service_checkpoint`, `alkira_service_cisco_ftdv`):** Fixed a perpetual diff on `segment_options` when the platform returned groups in a different order. The order of `groups` no longer matters.
+- **IPSec Connectors (`alkira_connector_ipsec`, `alkira_connector_ipsec_adv`):** Changes to `routing_options` are now shown in plan instead of being hidden as sensitive. Also fixed `bgp_auth_key` being ignored when `type = "BOTH"` (see Upgrade Instructions), a perpetual diff on `availability`, and a crash on refresh when no routing was configured.
+- **Routing Policy (`alkira_policy_routing`):** Fixed a perpetual diff on `advertise_internet_exit` and `enable_as_override` for `INBOUND` policies.
+- **Azure VNet Connector (`alkira_connector_azure_vnet`):** Fixed a perpetual diff and an update error ("cannot be updated after it is provisioned") when `peering_gateway_cxp_id = 0` was set, as in configurations generated by import.
+- **VMware SD-WAN Connector (`alkira_connector_vmware_sdwan`):** Changing `activation_code` now takes effect. Previously it was used only at creation, and provisioning failed with "Invalid activation key".
 
 ### Import & Read Fixes
 
-- **Policy Rule List (`alkira_policy_rule_list`) and UDR List (`alkira_list_udr`):** `rules` and `route` are now read into state. Imports plan clean, and changes made outside Terraform are now detected.
+- **Policy Rule List (`alkira_policy_rule_list`), UDR List (`alkira_list_udr`):** `rules` and `route` are now populated on refresh and import, so imports plan clean and changes made outside Terraform are detected.
+- **Advanced IPSec Connector (`alkira_connector_ipsec_adv`):** Importing a connector whose tunnels use an overlay IP reservation now plans clean, with no manual edits to the generated configuration.
+- **F5 Load Balancer (`alkira_service_f5_lb`):** The instance management public IP (`f5_mgmt_public_ip`) is now populated on refresh and import.
 
-- **Advanced IPSec Connector (`alkira_connector_ipsec_adv`):** Importing a tunnel that uses `customer_end_overlay_ip_reservation_id` now plans cleanly. The generated configuration no longer contains both mutually exclusive overlay fields.
+---
 
-- **F5 Load Balancer (`alkira_service_f5_lb`):** `instance_metadata.f5_mgmt_public_ip` is now populated after create, import and refresh.
+## Preview
+
+- **Cisco Meraki SD-WAN Connector (`alkira_connector_meraki_sdwan`):** Included for early access. It isn't yet generally available on the Alkira platform, and its configuration will change in a future release. Don't use it in production.
 
 ---
 
 ## Documentation
 
-- **Routing Policy (`alkira_policy_routing`):** Documented that the `set_*` attributes apply with both `ALLOW` and `ALLOW_W_SET`, and that policies targeting the `CLOUD` connector category accept only `ALLOW` and `DENY`.
+- **Routing Policy (`alkira_policy_routing`):** Clarified which actions apply the `set_*` attributes, and which actions are accepted for `CLOUD` targets.
 
 ---
 
@@ -71,29 +56,29 @@ Most configurations upgrade without changes. Read **Upgrade Instructions** befor
 
 ### From v1.7.0 to v1.8.0
 
-1. **IPSec Connectors With `type = "BOTH"` and `bgp_auth_key`:**
-   - The key was previously never sent to the platform. The first apply after upgrading sends it and enables MD5 authentication on the BGP session.
-   - **If the peer is not configured with the same key, the BGP session goes down.** Confirm the peer's key before applying. To keep the current behaviour, remove `bgp_auth_key` from the configuration.
+1. **IPSec Connectors Using `type = "BOTH"` With `bgp_auth_key`:**
+   - The key was previously not applied. After upgrading, the next apply enables BGP MD5 authentication with this key.
+   - **If the peer isn't configured with the same key, the BGP session goes down.** Confirm the key on the peer before applying, or remove `bgp_auth_key` to keep the current behavior.
 
-2. **One-Time Update on IPSec Connectors:**
-   - The first plan after upgrading shows a one-time update on `routing_options` ("this block will no longer be marked as sensitive"). Applying it makes no API change. Apply it before making other routing changes; `terraform apply -refresh-only` doesn't clear it.
-   - Two identical `routing_options` blocks now fail with "Too many routing_options blocks". Remove the duplicate.
+2. **One-Time Change on IPSec Connectors:**
+   - The first plan after upgrading shows a one-time update to `routing_options` ("this block will no longer be marked as sensitive"). Applying it makes no change to the connector. Apply it before making other routing changes.
+   - A configuration with two identical `routing_options` blocks now fails. Remove the duplicate.
 
 3. **Use Numeric Segment IDs:**
-   - A `segment_id` must be a bare numeric ID, such as `alkira_segment.example.id`. Segment names already failed, and still do, but now in seconds.
-   - Zero-padded, whitespace-padded, sign-prefixed or hexadecimal IDs (`0690`, `" 1145"`, `+7`, `0x10`) were previously accepted and now fail. Change them to the bare ID.
-   - On `alkira_service_pan`, `global_protect_segment_options.segment_id` was documented as a segment name. With `global_protect_enabled = true`, a name there now fails at apply. Replace it with `alkira_segment.<name>.id`.
+   - Use `alkira_segment.<name>.id` or the numeric segment ID wherever a `segment_id` is expected.
+   - IDs with leading zeros, spaces, a sign or hexadecimal notation (for example `0690`) are now rejected. Use the plain number.
+   - On `alkira_service_pan` with `global_protect_enabled = true`, `global_protect_segment_options.segment_id` must be a segment ID, not a name.
 
-4. **Positional References to Firewall `groups`:**
-   - `segment_options.groups` on firewall services is now a set. Expressions that index it by position need `tolist()`. A group listed twice in one block is collapsed to one, as the platform already did.
+4. **Firewall `groups` Referenced by Position:**
+   - If an expression refers to a specific entry of `segment_options.groups`, such as `groups[0]`, wrap it in `tolist()`.
 
 5. **Azure VNet Connector:**
-   - A `vnet_subnet` block must set exactly one of `subnet_cidr` and `subnet_cidrs`. A block with neither or both fails at plan.
-   - A configured `peering_gateway_cxp_id = 0` no longer clears the gateway on an unprovisioned connector. Set an explicit ID to change it.
+   - Each `vnet_subnet` block must set either `subnet_cidr` or `subnet_cidrs`, but not both.
+   - Setting `peering_gateway_cxp_id = 0` no longer removes the peering gateway. Set the gateway ID explicitly to change it.
 
-6. **Expected One-Time Diffs:**
-   - **Policy rule lists and UDR lists:** if `rules` or `route` were changed outside Terraform, the next plan shows an in-place update that restores the configured entries. Review it before applying.
-   - **VMware SD-WAN connectors that were imported:** the first apply updates every edge's credential with the configured `activation_code`.
-   - **Advanced IPSec tunnels that use an overlay IP reservation:** refresh clears `customer_end_overlay_ip` from state, with no plan diff. Anything that read that attribute now gets an empty string.
+6. **Review the First Plan After Upgrading:**
+   - **Policy rule lists and UDR lists:** if rules or routes were changed outside Terraform, the plan now shows an update that restores the configured entries. Review it before applying.
+   - **Imported VMware SD-WAN connectors:** the first apply updates each edge's credential with the configured `activation_code`.
+   - **Advanced IPSec tunnels using an overlay IP reservation:** `customer_end_overlay_ip` is no longer stored for these tunnels. Outputs or references that read it now return an empty value.
 
-7. **Compatibility.** Apart from the items above, existing configurations plan and apply unchanged. The IPSec connector state migration runs automatically, and no other state migration is required.
+7. **Compatibility.** Apart from the items above, existing configurations plan and apply unchanged. State migrations run automatically.
