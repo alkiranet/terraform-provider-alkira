@@ -8,6 +8,7 @@ import (
 
 	"github.com/alkiranet/alkira-client-go/alkira"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/terraform"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -29,7 +30,7 @@ func TestAlkiraServiceF5LoadBalancer_buildServiceF5LoadBalancerRequest(t *testin
 	expectedMaxInstanceCount := 3
 	expectedMinInstanceCount := 1
 	expectedAutoScale := "ON"
-	expectedTunnelProtocol := "IPSEC"
+	expectedTunnelProtocol := "VXLAN"
 
 	d.Set("name", expectedName)
 	d.Set("description", expectedDescription)
@@ -51,7 +52,7 @@ func TestAlkiraServiceF5LoadBalancer_buildServiceF5LoadBalancerRequest(t *testin
 	require.Equal(t, expectedDescription, request.Description)
 	require.Equal(t, expectedCxp, request.Cxp)
 	require.Equal(t, expectedSize, request.Size)
-	// Note: TunnelProtocol field does not exist in ServiceF5Lb struct
+	require.Equal(t, expectedTunnelProtocol, request.TunnelProtocol)
 }
 
 func TestAlkiraServiceF5LoadBalancer_buildServiceF5LoadBalancerRequestMinimal(t *testing.T) {
@@ -135,6 +136,19 @@ func TestAlkiraServiceF5LoadBalancer_resourceSchema(t *testing.T) {
 	if segmentIdsSchema, exists := resource.Schema["segment_ids"]; exists {
 		assert.Equal(t, schema.TypeSet, segmentIdsSchema.Type, "Segment IDs should be set type")
 	}
+
+	tunnelProtocolSchema := resource.Schema["tunnel_protocol"]
+	require.NotNil(t, tunnelProtocolSchema, "tunnel_protocol should be present")
+	assert.Equal(t, schema.TypeString, tunnelProtocolSchema.Type, "tunnel_protocol should be string type")
+	assert.True(t, tunnelProtocolSchema.Optional, "tunnel_protocol should be optional")
+	assert.True(t, tunnelProtocolSchema.Computed, "tunnel_protocol should be computed when unset")
+	assert.False(t, tunnelProtocolSchema.ForceNew, "tunnel_protocol should not force replacement")
+	for _, valid := range []string{"GRE", "VXLAN"} {
+		_, errs := tunnelProtocolSchema.ValidateFunc(valid, "tunnel_protocol")
+		assert.Empty(t, errs, "tunnel_protocol should accept %s", valid)
+	}
+	_, errs := tunnelProtocolSchema.ValidateFunc("IPSEC", "tunnel_protocol")
+	assert.NotEmpty(t, errs, "tunnel_protocol should reject IPSEC")
 
 	// Basic test - just verify the resource can be created
 	assert.True(t, true, "F5 Load Balancer resource schema test completed successfully")
@@ -407,6 +421,8 @@ func buildServiceF5LoadBalancerRequest(d *schema.ResourceData) *alkira.ServiceF5
 		Description: getStringFromResourceData(d, "description"),
 		Cxp:         getStringFromResourceData(d, "cxp"),
 		Size:        getStringFromResourceData(d, "size"),
+
+		TunnelProtocol: getStringFromResourceData(d, "tunnel_protocol"),
 	}
 	// Extract instances if they exist
 
@@ -439,3 +455,185 @@ func buildServiceF5LoadBalancerRequest(d *schema.ResourceData) *alkira.ServiceF5
 //		})
 //	}
 //
+
+// Cases key on provision_state, not provider configuration: SUCCESS and FAILED
+// reject a tunnel_protocol change, PENDING and an absent state do not.
+func TestAlkiraServiceF5LoadBalancer_customizeDiffTunnelProtocol(t *testing.T) {
+	r := resourceAlkiraF5LoadBalancer()
+	client := &alkira.AlkiraClient{}
+
+	tests := []struct {
+		name        string
+		state       map[string]string
+		config      map[string]interface{}
+		expectError bool
+	}{
+		{
+			// A service created before tunnel_protocol existed: absent from both
+			// state and configuration, and it must keep planning cleanly.
+			name:        "provisioned, attribute absent from state and config",
+			state:       map[string]string{"id": "1", "provision_state": "SUCCESS"},
+			config:      map[string]interface{}{},
+			expectError: false,
+		},
+		{
+			name:        "provisioned, tunnel_protocol unchanged",
+			state:       map[string]string{"id": "1", "provision_state": "SUCCESS", "tunnel_protocol": "GRE"},
+			config:      map[string]interface{}{"tunnel_protocol": "GRE"},
+			expectError: false,
+		},
+		{
+			// Read populates the attribute on an upgraded service; omitting it from
+			// configuration leaves the computed value in place rather than changing it.
+			name:        "provisioned, attribute in state only",
+			state:       map[string]string{"id": "1", "provision_state": "SUCCESS", "tunnel_protocol": "GRE"},
+			config:      map[string]interface{}{},
+			expectError: false,
+		},
+		{
+			name:        "provisioned, tunnel_protocol changed",
+			state:       map[string]string{"id": "1", "provision_state": "SUCCESS", "tunnel_protocol": "GRE"},
+			config:      map[string]interface{}{"tunnel_protocol": "VXLAN"},
+			expectError: true,
+		},
+		{
+			// FAILED is post-provision to the API, which rejects the change just as
+			// it does on SUCCESS.
+			name:        "provision failed, tunnel_protocol changed",
+			state:       map[string]string{"id": "1", "provision_state": "FAILED", "tunnel_protocol": "GRE"},
+			config:      map[string]interface{}{"tunnel_protocol": "VXLAN"},
+			expectError: true,
+		},
+		{
+			// provision_state is written only by a provider with provisioning
+			// enabled, so it is empty for a service this provider never
+			// provisioned; the API rejects the change at apply time instead.
+			name:        "provision_state absent, tunnel_protocol changed",
+			state:       map[string]string{"id": "1", "tunnel_protocol": "GRE"},
+			config:      map[string]interface{}{"tunnel_protocol": "VXLAN"},
+			expectError: false,
+		},
+		{
+			name:        "unprovisioned, tunnel_protocol changed",
+			state:       map[string]string{"id": "1", "provision_state": "PENDING", "tunnel_protocol": "GRE"},
+			config:      map[string]interface{}{"tunnel_protocol": "VXLAN"},
+			expectError: false,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			state := &terraform.InstanceState{ID: tt.state["id"], Attributes: tt.state}
+			_, err := r.Diff(context.Background(), state, terraform.NewResourceConfigRaw(tt.config), client)
+			if tt.expectError {
+				assert.Error(t, err)
+				assert.Contains(t, err.Error(), "tunnel_protocol cannot be changed")
+			} else {
+				assert.NoError(t, err)
+			}
+		})
+	}
+}
+
+func TestAlkiraServiceF5LoadBalancer_flattenInstanceMetadataMgmtIp(t *testing.T) {
+	tests := []struct {
+		name     string
+		metadata string
+		expected map[string]string
+	}{
+		{
+			name: "instance IP applies to every segment",
+			metadata: `{"f5MgmtPublicIp": "203.0.113.10", "segmentToMetadata": {
+				"1996": {"segmentId": 1996}, "1997": {"segmentId": 1997}}}`,
+			expected: map[string]string{"1996": "203.0.113.10", "1997": "203.0.113.10"},
+		},
+		{
+			name: "instance IP wins over stale segment IP",
+			metadata: `{"f5MgmtPublicIp": "203.0.113.10", "segmentToMetadata": {
+				"1996": {"segmentId": 1996, "f5MgmtPublicIp": "10.0.0.1"}}}`,
+			expected: map[string]string{"1996": "203.0.113.10"},
+		},
+		{
+			name: "segment IP used when instance IP is absent",
+			metadata: `{"segmentToMetadata": {
+				"1996": {"segmentId": 1996, "f5MgmtPublicIp": "10.0.0.1"}}}`,
+			expected: map[string]string{"1996": "10.0.0.1"},
+		},
+		{
+			name:     "no IP anywhere",
+			metadata: `{"segmentToMetadata": {"1996": {"segmentId": 1996}}}`,
+			expected: map[string]string{"1996": ""},
+		},
+		{
+			name:     "no segments",
+			metadata: `{"f5MgmtPublicIp": "203.0.113.10"}`,
+			expected: map[string]string{},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			var metadata alkira.F5LBServiceInstanceMetadata
+			require.NoError(t, json.Unmarshal([]byte(tt.metadata), &metadata))
+
+			got := map[string]string{}
+			for _, entry := range flattenF5LBInstanceMetadata(&metadata) {
+				got[entry["segment_id"].(string)] = entry["f5_mgmt_public_ip"].(string)
+			}
+
+			assert.Equal(t, tt.expected, got)
+		})
+	}
+}
+
+// The response mirrors tenant-provisioning-service F5LBServiceInstanceMetadata:
+// f5MgmtPublicIp sits on the instance, and the per-segment copy is omitted
+// (nulled by updateMetadata, dropped by @JsonInclude(NON_NULL)). Prior state
+// holds "" for the same segment_ids, so the instance_metadata set hashes are
+// unchanged; Read must still overwrite the values.
+func TestAlkiraServiceF5LoadBalancer_readRefreshesMgmtIp(t *testing.T) {
+	r := resourceAlkiraF5LoadBalancer()
+	d := schema.TestResourceDataRaw(t, r.Schema, nil)
+	d.SetId("910")
+
+	emptyMetadata := []map[string]interface{}{
+		{"segment_id": "1996", "f5_mgmt_public_ip": ""},
+		{"segment_id": "1997", "f5_mgmt_public_ip": ""},
+	}
+	require.NoError(t, d.Set("instance", []map[string]interface{}{
+		{"id": 1148, "name": "f5lb1-instance-1", "instance_metadata": emptyMetadata},
+		{"id": 1149, "name": "f5lb1-instance-2", "instance_metadata": emptyMetadata},
+	}))
+
+	segments := `"segmentToMetadata":{` +
+		`"1996":{"segmentId":1996,"routeDomainId":1,"routingType":"STATIC"},` +
+		`"1997":{"segmentId":1997,"routeDomainId":2,"routingType":"STATIC"}}`
+	lbJSON := `{"id":910,"name":"f5lb1","segmentOptions":{},"instances":[` +
+		`{"id":1148,"name":"f5lb1-instance-1","metadata":{"f5MgmtPublicIp":"203.0.113.10","vCPU":8,` + segments + `}},` +
+		`{"id":1149,"name":"f5lb1-instance-2","metadata":{"f5MgmtPublicIp":"198.51.100.20","vCPU":8,` + segments + `}}]}`
+
+	c := mcgwConnectorClient(t, func(req *http.Request) (int, string) {
+		if req.Method == "GET" && req.URL.Path == "/tenantnetworks/1/f5-lb-services/910" {
+			return 200, lbJSON
+		}
+		t.Fatalf("unexpected request: %s %s", req.Method, req.URL.Path)
+		return 500, ""
+	})
+
+	diags := r.ReadContext(context.Background(), d, c)
+	require.False(t, diags.HasError(), "%v", diags)
+
+	want := map[string]string{"f5lb1-instance-1": "203.0.113.10", "f5lb1-instance-2": "198.51.100.20"}
+	instances := d.Get("instance").([]interface{})
+	require.Len(t, instances, len(want))
+	for _, v := range instances {
+		instance := v.(map[string]interface{})
+		got := map[string]string{}
+		for _, e := range instance["instance_metadata"].(*schema.Set).List() {
+			entry := e.(map[string]interface{})
+			got[entry["segment_id"].(string)] = entry["f5_mgmt_public_ip"].(string)
+		}
+		ip := want[instance["name"].(string)]
+		assert.Equal(t, map[string]string{"1996": ip, "1997": ip}, got, instance["name"])
+	}
+}

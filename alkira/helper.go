@@ -43,7 +43,7 @@ func expandSegmentOptions(in *schema.Set, m interface{}) (alkira.SegmentNameToZo
 		}
 
 		if v, ok := optionsCfg["segment_id"].(string); ok {
-			if err := validateReferenceId(v); err != nil {
+			if err := validateSegmentId(v); err != nil {
 				return nil, err
 			}
 
@@ -55,8 +55,8 @@ func expandSegmentOptions(in *schema.Set, m interface{}) (alkira.SegmentNameToZo
 			segment = seg
 		}
 
-		if v, ok := optionsCfg["groups"].([]interface{}); ok && len(v) > 0 {
-			groups = convertTypeListToStringList(v)
+		if v, ok := optionsCfg["groups"].(*schema.Set); ok && v.Len() > 0 {
+			groups = convertTypeSetToStringList(v)
 		} else {
 			groups = []string{}
 		}

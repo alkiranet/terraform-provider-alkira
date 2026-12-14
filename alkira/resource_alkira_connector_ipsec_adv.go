@@ -12,7 +12,8 @@ import (
 )
 
 func resourceAlkiraConnectorIPSecAdv() *schema.Resource {
-	return &schema.Resource{
+	r := &schema.Resource{
+		SchemaVersion: 1,
 		Description:   "Manage Advanced IPSec Connector. (**BETA**)",
 		CreateContext: resourceConnectorIPSecAdvCreate,
 		ReadContext:   resourceConnectorIPSecAdvRead,
@@ -34,10 +35,11 @@ func resourceAlkiraConnectorIPSecAdv() *schema.Resource {
 			// reservation's customerEndIp into overlayIp), which is confusing
 			// authoring. Enforce in CustomizeDiff so terraform plan fails fast.
 			//
-			// We walk the raw config (not d.Get) because customer_end_overlay_ip
-			// is Optional+Computed: on subsequent plans for a reservation-only
-			// resource, d.Get would return the backend-populated value alongside
-			// the user-set reservation id and produce a false positive.
+			// We walk the raw config (not d.Get) because the rule is about what
+			// the user wrote. customer_end_overlay_ip is Optional+Computed, and
+			// state written by older provider versions (or a -refresh=false
+			// plan) can still hold the backend-derived IP alongside the
+			// reservation id, which d.Get would report as a false positive.
 			rawConfig := d.GetRawConfig()
 			if !rawConfig.IsKnown() || rawConfig.IsNull() {
 				return nil
@@ -263,9 +265,11 @@ func resourceAlkiraConnectorIPSecAdv() *schema.Resource {
 											"the value must not overlap segment " +
 											"IP blocks, link-local, multicast, " +
 											"broadcast, or loopback ranges. " +
-											"When omitted, the value is " +
-											"computed by the backend from the " +
-											"reservation.",
+											"When " +
+											"`customer_end_overlay_ip_reservation_id` " +
+											"is used instead, the backend derives " +
+											"the IP from the reservation and this " +
+											"attribute is left empty in state.",
 										Type:     schema.TypeString,
 										Optional: true,
 										Computed: true,
@@ -382,7 +386,8 @@ func resourceAlkiraConnectorIPSecAdv() *schema.Resource {
 			"routing_options": {
 				Description: "Routing options, type is `STATIC`, `DYNAMIC`, or" +
 					"`BOTH` must be provided if `vpn_mode` is `ROUTE_BASED`",
-				Type: schema.TypeSet,
+				Type:     schema.TypeList,
+				MaxItems: 1,
 				Elem: &schema.Resource{
 					Schema: map[string]*schema.Schema{
 						"type": {
@@ -414,6 +419,13 @@ func resourceAlkiraConnectorIPSecAdv() *schema.Resource {
 							Type:     schema.TypeString,
 							Optional: true,
 						},
+						"local_asn": {
+							Description: "The ASN Alkira presents to this " +
+								"connector's BGP peer instead of the " +
+								"segment's own ASN.",
+							Type:     schema.TypeString,
+							Optional: true,
+						},
 						"bgp_auth_key": {
 							Description: " BGP MD5 auth key for Alkira to " +
 								"authenticate Alkira CXP (On Premise Gateway).",
@@ -427,6 +439,12 @@ func resourceAlkiraConnectorIPSecAdv() *schema.Resource {
 			},
 		},
 	}
+
+	r.StateUpgraders = []schema.StateUpgrader{
+		connectorRoutingOptionsSetUpgraderV0(r),
+	}
+
+	return r
 }
 
 func resourceConnectorIPSecAdvCreate(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {

@@ -117,7 +117,7 @@ resource "alkira_connector_ipsec_adv" "test_with_overlay_ip_override" {
 - `enabled` (Boolean) Is the connector enabled. Default is `true`.
 - `group` (String) The group of the connector.
 - `policy_options` (Block Set) Policy options, both `on_prem_prefix_list_ids` and `cxp_prefix_list_ids` must be provided if `vpn_mode` is `POLICY_BASED` (see [below for nested schema](#nestedblock--policy_options))
-- `routing_options` (Block Set) Routing options, type is `STATIC`, `DYNAMIC`, or`BOTH` must be provided if `vpn_mode` is `ROUTE_BASED` (see [below for nested schema](#nestedblock--routing_options))
+- `routing_options` (Block List, Max: 1) Routing options, type is `STATIC`, `DYNAMIC`, or`BOTH` must be provided if `vpn_mode` is `ROUTE_BASED` (see [below for nested schema](#nestedblock--routing_options))
 - `tunnels_per_gateway` (Number) The number of tunnels per gateway instance. Default is `1`.
 - `vpn_mode` (String) The VPN mode could be only set to `ROUTE_BASED` for now.
 
@@ -156,7 +156,7 @@ Required:
 Optional:
 
 - `advanced_options` (Block List, Max: 1) Advanced options for the IPSec gateway. (see [below for nested schema](#nestedblock--gateway--tunnel--advanced_options))
-- `customer_end_overlay_ip` (String) The overlay IP address of the customer end of the tunnel. Optional override for when the IP does not fit into the ranges available with an IP reservation. Must be a bare IPv4 address (no subnet mask). When set, the customer-end overlay IP reservation on the Alkira side must be /32 and the value must not overlap segment IP blocks, link-local, multicast, broadcast, or loopback ranges. When omitted, the value is computed by the backend from the reservation.
+- `customer_end_overlay_ip` (String) The overlay IP address of the customer end of the tunnel. Optional override for when the IP does not fit into the ranges available with an IP reservation. Must be a bare IPv4 address (no subnet mask). When set, the customer-end overlay IP reservation on the Alkira side must be /32 and the value must not overlap segment IP blocks, link-local, multicast, broadcast, or loopback ranges. When `customer_end_overlay_ip_reservation_id` is used instead, the backend derives the IP from the reservation and this attribute is left empty in state.
 - `customer_end_overlay_ip_reservation_id` (String) The overlay IP reservation ID of the customer end of the tunnel. Mutually exclusive with `customer_end_overlay_ip` — supply exactly one. When this is set, the backend computes the customer-end overlay IP from the reservation. When this is omitted and `customer_end_overlay_ip` is set, the customer end uses the override IP and the cxp-end overlay reservation must be /32.
 - `profile_id` (Number) The ID of the IPSec Tunnel Profile (`connector_ipsec_tunnel_profile`). `advanced_options` block is required when this is used.
 
@@ -199,6 +199,7 @@ Optional:
 - `availability` (String) The method to determine the availability of the routes. The value could be `IKE_STATUS` or `IPSEC_INTERFACE_PING`. Default value is `IPSEC_INTERFACE_PING`.
 - `bgp_auth_key` (String) BGP MD5 auth key for Alkira to authenticate Alkira CXP (On Premise Gateway).
 - `customer_gateway_asn` (String) The customer gateway ASN to use for dynamic route propagation.
+- `local_asn` (String) The ASN Alkira presents to this connector's BGP peer instead of the segment's own ASN.
 - `prefix_list_id` (Number) The ID of prefix list to use for static route propagation.
 
 ## Import

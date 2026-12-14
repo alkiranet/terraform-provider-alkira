@@ -263,8 +263,14 @@ func flattenF5LBInstanceMetadata(m *alkira.F5LBServiceInstanceMetadata) []map[st
 				"bgp_enabled":          bgpEnabled,
 			})
 		}
+		// The backend stores the management IP on the instance and blanks the
+		// per-segment copy; a per-segment value only survives in older records.
+		mgmtIp := m.F5MgmtPublicIp
+		if mgmtIp == "" {
+			mgmtIp = seg.F5MgmtPublicIp
+		}
 		result = append(result, map[string]interface{}{
-			"f5_mgmt_public_ip": seg.F5MgmtPublicIp,
+			"f5_mgmt_public_ip": mgmtIp,
 			"segment_id":        segId,
 			"route_domain_id":   int(seg.RouteDomainId),
 			"routing_type":      seg.RoutingType,
@@ -280,19 +286,20 @@ func generateRequestF5Lb(d *schema.ResourceData, m interface{}) (*alkira.Service
 
 	billingTagIds := convertTypeSetToIntList(d.Get("billing_tag_ids").(*schema.Set))
 
-	instances, err := expandF5Instances(
-		d.Get("instance").([]interface{}), m)
-	if err != nil {
-		return nil, err
-	}
-
-	// Convert segment IDs to segment names
+	// Segment lookups run before expandF5Instances, which creates
+	// credentials, so a bad segment_id orphans none.
 	segmentNames, err := convertSegmentIdsToSegmentNames(d.Get("segment_ids").(*schema.Set), m)
 	if err != nil {
 		return nil, err
 	}
 
 	segmentOptions, err := expandF5SegmentOptions(d.Get("segment_options").(*schema.Set), m)
+	if err != nil {
+		return nil, err
+	}
+
+	instances, err := expandF5Instances(
+		d.Get("instance").([]interface{}), m)
 	if err != nil {
 		return nil, err
 	}
@@ -310,6 +317,7 @@ func generateRequestF5Lb(d *schema.ResourceData, m interface{}) (*alkira.Service
 		SegmentOptions:      segmentOptions,
 		PrefixListId:        d.Get("prefix_list_id").(int),
 		GlobalCidrListId:    d.Get("global_cidr_list_id").(int),
+		TunnelProtocol:      d.Get("tunnel_protocol").(string),
 	}
 	return service, nil
 }
