@@ -1,15 +1,17 @@
 ---
 subcategory: "Release Notes"
-page_title: "v1.8.0"
+page_title: "v1.71.0"
 description: |-
-    Release notes for v1.8.0
+    Release notes for v1.71.0
 ---
 
-# Alkira Terraform Provider v1.8.0 Release Notes
+# Alkira Terraform Provider v1.71.0 Release Notes
 
 ## Overview
 
-Version 1.8.0 adds a configurable local ASN to five connector types, multi-prefix subnet support for Azure VNet connectors, and a tunnel protocol setting for F5 load balancers. It also fixes perpetual diffs and import issues across firewall services, IPSec connectors, routing policies and policy lists, and gives faster, clearer errors for invalid segment IDs.
+Version 1.71.0 adds a configurable local ASN to five connector types, multi-prefix subnet support for Azure VNet connectors, and a tunnel protocol setting for F5 load balancers. It also fixes perpetual diffs and import issues across firewall services, IPSec connectors, routing policies and policy lists, and gives faster, clearer errors for invalid segment IDs.
+
+This release follows v1.7.0. Version 1.70.0 was published by mistake and can't be installed; upgrade to v1.71.0 instead.
 
 ---
 
@@ -54,7 +56,9 @@ Version 1.8.0 adds a configurable local ASN to five connector types, multi-prefi
 
 ## Upgrade Instructions
 
-### From v1.7.0 to v1.8.0
+### From v1.7.0 (or v1.70.0) to v1.71.0
+
+If a lock file or version constraint pins `1.70.0`, change it and run `terraform init -upgrade`.
 
 1. **IPSec Connectors Using `type = "BOTH"` With `bgp_auth_key`:**
    - The key was previously not applied. After upgrading, the next apply enables BGP MD5 authentication with this key.
