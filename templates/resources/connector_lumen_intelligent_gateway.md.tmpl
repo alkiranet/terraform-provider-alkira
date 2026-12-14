@@ -18,6 +18,12 @@ Removing an instance block and adding a new one on the same `on_ramp_region` in 
 treated as an in-place update of the existing instance. To rebuild an instance, remove the block and
 apply, then add it back and apply again.
 
+In the plan that adds or removes an `instance` block, Terraform cannot show the new `id` and
+`bandwidth_in_mbps` of the affected instances: a new block shows them as null, and a block after a removed
+one shows the values of the block that was in its position before. Root outputs that reference
+`instance[*].id` keep those planned values after the apply, although the resource's state is correct. Run
+`terraform apply -refresh-only` to update the outputs.
+
 ## Example Usage
 
 {{ tffile "examples/resources/alkira_connector_lumen_intelligent_gateway/resource.tf" }}
