@@ -472,7 +472,8 @@ const (
 	importNotFoundFormat = "import failed: resource %q not found"
 
 	clientGetErrorPrefix = "client-get("
-	clientGetNotFound    = "): 404 "
+	clientGetRequestEnd  = "): "
+	clientGetNotFound    = "404 "
 )
 
 func isNotFound(err error) bool {
@@ -480,5 +481,9 @@ func isNotFound(err error) bool {
 		return false
 	}
 	msg := err.Error()
-	return strings.HasPrefix(msg, clientGetErrorPrefix) && strings.Contains(msg, clientGetNotFound)
+	if !strings.HasPrefix(msg, clientGetErrorPrefix) {
+		return false
+	}
+	i := strings.Index(msg, clientGetRequestEnd)
+	return i >= 0 && strings.HasPrefix(msg[i+len(clientGetRequestEnd):], clientGetNotFound)
 }

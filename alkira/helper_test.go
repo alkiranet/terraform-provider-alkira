@@ -724,7 +724,6 @@ func TestImportWithReadValidation(t *testing.T) {
 	}
 }
 
-// TestImportWithReadValidationRejectsInvalidId asserts that
 func TestImportWithReadValidation_ReadClearsId(t *testing.T) {
 	readFunc := schema.ReadContextFunc(func(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
 		d.SetId("")
@@ -739,6 +738,7 @@ func TestImportWithReadValidation_ReadClearsId(t *testing.T) {
 	assert.Nil(t, result)
 }
 
+// TestImportWithReadValidationRejectsInvalidId asserts that
 // importWithReadValidation checks the import id against an allow-listed
 // character set *before* invoking the Read function. This closes the
 // confused-deputy path where a `terraform import <res> <id>` id containing

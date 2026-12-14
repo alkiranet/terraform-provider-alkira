@@ -22,6 +22,8 @@ func TestIsNotFound(t *testing.T) {
 		{"client-get 404", fmt.Errorf("client-get(client-abc): 404 %s", notFoundBody), true},
 		{"client-get 500", errors.New("client-get(client-abc): 500 internal error"), false},
 		{"500 whose body mentions 404", errors.New(`client-get(client-abc): 500 {"message":"upstream returned 404 for x"}`), false},
+		{"404 with an empty body", errors.New("client-get(client-abc): 404 "), true},
+		{"400 whose body contains a 404 status", errors.New(`client-get(client-abc): 400 {"message":"lumen (GET /x): 404 Not Found"}`), false},
 		{"404 without client-get prefix", errors.New("some other error): 404 x"), false},
 		{"nil", nil, false},
 	}
@@ -51,7 +53,7 @@ func TestLumenIntelligentGatewayReadNotFound(t *testing.T) {
 		wantWarned bool
 	}{
 		{"404 clears the id", http.StatusNotFound, notFoundBody, false, "", false},
-		{"500 keeps the id and warns", http.StatusInternalServerError, `{"message":"boom"}`, false, "42", true},
+		{"403 keeps the id and warns", http.StatusForbidden, `{"message":"forbidden"}`, false, "42", true},
 		{"404 on a new resource keeps the id and warns", http.StatusNotFound, notFoundBody, true, "42", true},
 	}
 	for _, res := range resources {
@@ -99,7 +101,8 @@ func TestConnectorLumenIntelligentGatewayImportNotFound(t *testing.T) {
 	})
 	c.Client.RetryMax = 0
 
-	if _, err := r.Importer.StateContext(context.Background(), d, c); err == nil {
-		t.Fatal("missing connector import succeeded")
+	_, err := r.Importer.StateContext(context.Background(), d, c)
+	if err == nil || err.Error() != fmt.Sprintf(importNotFoundFormat, "42") {
+		t.Fatalf("err = %v, want %q", err, fmt.Sprintf(importNotFoundFormat, "42"))
 	}
 }
