@@ -185,6 +185,10 @@ func resourceConnectorLumenIntelligentGatewayRead(ctx context.Context, d *schema
 	client := m.(*alkira.AlkiraClient)
 	connector, provState, err := alkira.NewConnectorLumenIntelligentGateway(client).GetById(d.Id())
 	if err != nil {
+		if isNotFound(err) && !d.IsNewResource() {
+			d.SetId("")
+			return nil
+		}
 		return diag.Diagnostics{{
 			Severity: diag.Warning,
 			Summary:  "FAILED TO GET RESOURCE",

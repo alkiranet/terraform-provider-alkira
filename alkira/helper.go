@@ -313,6 +313,8 @@ func importWithReadValidation(readFunc schema.ReadContextFunc) schema.StateConte
 			return nil, fmt.Errorf("import failed: invalid resource id %q; expected an alphanumeric id (letters, digits, '-', '_'), 1-256 characters", d.Id())
 		}
 
+		id := d.Id()
+
 		// Call the Read function to populate state
 		diags := readFunc(ctx, d, m)
 
@@ -323,6 +325,10 @@ func importWithReadValidation(readFunc schema.ReadContextFunc) schema.StateConte
 				msgs = append(msgs, diagnostic.Summary+": "+diagnostic.Detail)
 			}
 			return nil, errors.New("import failed: " + strings.Join(msgs, "; "))
+		}
+
+		if d.Id() == "" {
+			return nil, fmt.Errorf(importNotFoundFormat, id)
 		}
 
 		return []*schema.ResourceData{d}, nil
@@ -460,4 +466,19 @@ func validateIPv4CidrOrIP(i interface{}, k string) ([]string, []error) {
 	}
 
 	return nil, nil
+}
+
+const (
+	importNotFoundFormat = "import failed: resource %q not found"
+
+	clientGetErrorPrefix = "client-get("
+	clientGetNotFound    = "): 404 "
+)
+
+func isNotFound(err error) bool {
+	if err == nil {
+		return false
+	}
+	msg := err.Error()
+	return strings.HasPrefix(msg, clientGetErrorPrefix) && strings.Contains(msg, clientGetNotFound)
 }
