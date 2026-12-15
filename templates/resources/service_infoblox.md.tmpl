@@ -63,3 +63,17 @@ The example uses resource `alkira_segment` and
 Import is supported using the following syntax:
 
 {{ codefile "shell" .ImportFile }}
+
+### Secrets are not read back
+
+The API returns only the credential IDs, not the secrets they hold. After an
+import, `shared_secret`, `grid_master.username`, `grid_master.password`,
+`instance.password` and `instance.join_token` are empty in state. The plan
+does not show them as changed, and an update keeps the existing credentials.
+
+On an imported service, a change to one of these values is not planned,
+because state has no value to compare it with. For the same reason, removing
+`shared_secret` from the configuration of an imported service keeps the
+existing shared secret credential. A new instance, or one whose `hostname`
+changed at its list position, has no credential yet, so its `password` or
+`join_token` is always sent.
