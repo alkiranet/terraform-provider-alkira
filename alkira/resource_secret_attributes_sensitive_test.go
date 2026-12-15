@@ -33,6 +33,9 @@ var allowedNonSensitive = map[string]string{
 	// rotation/reference). It does not grant access on its own — the actual
 	// secret is the sibling "private_key" attribute, which is Sensitive.
 	"private_key_id": "GCP service-account key identifier, not key material (see PR body)",
+	// The ID of the credential that holds the Infoblox shared secret, like the
+	// unmarked credential_id attributes; the secret itself is Sensitive.
+	"shared_secret_credential_id": "credential ID, not the shared secret",
 }
 
 // walkSchema recurses into a resource schema, including nested TypeList/TypeSet
