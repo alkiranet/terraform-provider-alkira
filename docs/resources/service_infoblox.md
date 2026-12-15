@@ -128,6 +128,7 @@ resource "alkira_service_infoblox" "test" {
 - `provision_state` (String) The provision state of the resource.
 - `service_group_id` (Number) The ID of the service group to be associated with the service. A service group represents the service in traffic policies, route policies and when configuring segment resource shares.
 - `service_group_implicit_group_id` (Number) The ID of the implicit group to be associated with the service.
+- `shared_secret_credential_id` (String) The credential ID of the shared secret.
 
 <a id="nestedblock--anycast"></a>
 ### Nested Schema for `anycast`
@@ -187,3 +188,17 @@ Import is supported using the following syntax:
 ```shell
 terraform import alkira_service_infoblox.example SERVICE_ID
 ```
+
+### Secrets are not read back
+
+The API returns only the credential IDs, not the secrets they hold. After an
+import, `shared_secret`, `grid_master.username`, `grid_master.password`,
+`instance.password` and `instance.join_token` are empty in state. The plan
+does not show them as changed, and an update keeps the existing credentials.
+
+On an imported service, a change to one of these values is not planned,
+because state has no value to compare it with. For the same reason, removing
+`shared_secret` from the configuration of an imported service keeps the
+existing shared secret credential. A new instance, or one whose `hostname`
+changed at its list position, has no credential yet, so its `password` or
+`join_token` is always sent.

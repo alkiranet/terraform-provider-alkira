@@ -2,6 +2,12 @@
 
 User-visible changes since the last release. Renamed to the release version when cut (e.g. `v1.6.0.md`).
 
+## Infoblox service — an imported service plans cleanly (AK-78888)
+
+After `terraform import`, `alkira_service_infoblox` no longer plans an in-place change on every run for `shared_secret`, `grid_master.username`, `grid_master.password` and `instance.password` (and `instance.join_token`). The API returns only credential IDs, so these values are empty in state after an import. Their diff is now suppressed when the credential ID is in state, and an update after an import keeps the existing credentials. The new computed attribute `shared_secret_credential_id` holds the shared secret's credential ID.
+
+**Impact:** imported services plan `0 to change`. On an imported service, a change to one of these secrets is not planned (see the resource's Import section). An update with an unchanged `shared_secret` now reuses its credential instead of creating a new one each time. The next refresh fills `shared_secret_credential_id`; no state migration is required.
+
 ## Policy rule — `application_ids` is deprecated (AK-77754)
 
 `application_ids` on `alkira_policy_rule` is deprecated. Applications are no longer supported on the Alkira platform, and the attribute will be removed in a future release.

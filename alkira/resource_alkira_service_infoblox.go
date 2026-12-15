@@ -72,6 +72,16 @@ func resourceAlkiraInfoblox() *schema.Resource {
 				}
 			}
 
+			// A changed shared_secret gets a new credential on apply. After an
+			// import the old value is empty and its diff is suppressed, so the
+			// credential is kept; HasChange here does not see that suppression.
+			if oldSecret, newSecret := d.GetChange("shared_secret"); d.Id() != "" &&
+				oldSecret != "" && oldSecret != newSecret {
+				if err := d.SetNewComputed("shared_secret_credential_id"); err != nil {
+					return err
+				}
+			}
+
 			return nil
 		},
 		Importer: &schema.ResourceImporter{
@@ -174,12 +184,16 @@ func resourceAlkiraInfoblox() *schema.Resource {
 							Description: "The Grid Master user name.",
 							Type:        schema.TypeString,
 							Required:    true,
+							DiffSuppressFunc: suppressCredentialSecretDiff(
+								"credential_id", true),
 						},
 						"password": {
 							Description: "The Grid Master password.",
 							Type:        schema.TypeString,
 							Sensitive:   true,
 							Required:    true,
+							DiffSuppressFunc: suppressCredentialSecretDiff(
+								"credential_id", true),
 						},
 						"credential_id": {
 							Description: "The credential ID of the Grid Master.",
@@ -233,9 +247,10 @@ func resourceAlkiraInfoblox() *schema.Resource {
 							Description: "The password associated with the " +
 								"infoblox instance. Not used for `NIOS_X` " +
 								"platform instances.",
-							Type:      schema.TypeString,
-							Sensitive: true,
-							Optional:  true,
+							Type:             schema.TypeString,
+							Sensitive:        true,
+							Optional:         true,
+							DiffSuppressFunc: suppressInfobloxInstanceSecretDiff,
 						},
 						"platform": {
 							Description: "The platform type of the Infoblox " +
@@ -260,9 +275,10 @@ func resourceAlkiraInfoblox() *schema.Resource {
 								"injected at instance launch; changing it after " +
 								"the instance is provisioned has no effect on " +
 								"the running instance.",
-							Type:      schema.TypeString,
-							Optional:  true,
-							Sensitive: true,
+							Type:             schema.TypeString,
+							Optional:         true,
+							DiffSuppressFunc: suppressInfobloxInstanceSecretDiff,
+							Sensitive:        true,
 						},
 						"type": {
 							Description: "The type of the Infoblox instance that " +
@@ -343,6 +359,13 @@ func resourceAlkiraInfoblox() *schema.Resource {
 				Sensitive:    true,
 				Optional:     true,
 				ValidateFunc: validation.StringIsNotEmpty,
+				DiffSuppressFunc: suppressCredentialSecretDiff(
+					"shared_secret_credential_id", true),
+			},
+			"shared_secret_credential_id": {
+				Description: "The credential ID of the shared secret.",
+				Type:        schema.TypeString,
+				Computed:    true,
 			},
 			"allow_list_id": {
 				Description: "The ID of the `alkira_policy_prefix_list` to be used to whitelist prefixes for the service.",
@@ -563,9 +586,16 @@ func generateInfobloxRequest(d *schema.ResourceData, m interface{}) (*alkira.Ser
 		}
 	}
 
-	var infobloxCredentialId string
+	// After an import shared_secret is not in state and its diff is
+	// suppressed, so keep the existing credential. An unchanged secret keeps
+	// it too, instead of creating a new credential on every update.
+	infobloxCredentialId := d.Get("shared_secret_credential_id").(string)
+	if niosxOnly || (shared_secret == "" && d.HasChange("shared_secret")) {
+		infobloxCredentialId = ""
+	}
 
-	if shared_secret != "" && !niosxOnly {
+	if shared_secret != "" && !niosxOnly &&
+		(infobloxCredentialId == "" || d.HasChange("shared_secret")) {
 		infobloxCredentialId, err = client.CreateCredential(
 			nameWithSuffix,
 			alkira.CredentialTypeInfoblox,
