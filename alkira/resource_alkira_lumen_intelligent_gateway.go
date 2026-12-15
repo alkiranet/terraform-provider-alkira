@@ -102,6 +102,10 @@ func waitForLumenIntelligentGateway(ctx context.Context, d *schema.ResourceData,
 func resourceLumenIntelligentGatewayRead(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
 	gateway, _, err := alkira.NewLumenIntelligentGateway(m.(*alkira.AlkiraClient)).GetById(d.Id())
 	if err != nil {
+		if isNotFound(err) && !d.IsNewResource() {
+			d.SetId("")
+			return nil
+		}
 		return diag.Diagnostics{{
 			Severity: diag.Warning,
 			Summary:  "FAILED TO GET RESOURCE",
