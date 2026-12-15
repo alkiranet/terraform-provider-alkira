@@ -5,10 +5,21 @@ import (
 	"fmt"
 	"log"
 	"strconv"
+	"strings"
 
 	"github.com/alkiranet/alkira-client-go/alkira"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
+
+// suppressInfobloxInstanceSecretDiff suppresses an instance secret diff after
+// an import only while the instance at that list position keeps its hostname.
+// credential_id is matched by position, so a replaced or inserted instance
+// would otherwise inherit the old instance's credential and drop its secret.
+func suppressInfobloxInstanceSecretDiff(k, old, new string, d *schema.ResourceData) bool {
+	prefix := k[:strings.LastIndex(k, ".")+1]
+	o, n := d.GetChange(prefix + "hostname")
+	return o == n && suppressCredentialSecretDiff("credential_id", true)(k, old, new, d)
+}
 
 func expandInfobloxInstances(in []interface{}, oldInstances []interface{}, m interface{}) ([]alkira.InfobloxInstance, error) {
 	client := m.(*alkira.AlkiraClient)
@@ -311,6 +322,7 @@ func setAllInfobloxResourceFields(d *schema.ResourceData, in *alkira.ServiceInfo
 	d.Set("global_cidr_list_id", in.GlobalCidrListId)
 	d.Set("grid_master", preserveInfobloxGridMasterSecrets(d, deflateInfobloxGridMaster(in.GridMaster), in.GridMaster))
 	d.Set("instance", preserveInfobloxInstanceSecrets(d, deflateInfobloxInstances(in.Instances)))
+	d.Set("shared_secret_credential_id", in.GridMaster.SharedSecretCredentialId)
 	d.Set("license_type", in.LicenseType)
 	d.Set("service_group_name", in.ServiceGroupName)
 	d.Set("size", in.Size)
