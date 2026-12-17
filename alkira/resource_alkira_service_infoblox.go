@@ -87,6 +87,14 @@ func resourceAlkiraInfoblox() *schema.Resource {
 		Importer: &schema.ResourceImporter{
 			StateContext: importWithReadValidation(resourceInfobloxRead),
 		},
+		SchemaVersion: 1,
+		StateUpgraders: []schema.StateUpgrader{
+			{
+				Version: 0,
+				Type:    resourceInfobloxV0().CoreConfigSchema().ImpliedType(),
+				Upgrade: resourceInfobloxStateUpgradeV0,
+			},
+		},
 		Schema: map[string]*schema.Schema{
 			"anycast": {
 				Type:        schema.TypeSet,
@@ -102,10 +110,10 @@ func resourceAlkiraInfoblox() *schema.Resource {
 						},
 						"ips": {
 							Description: "The IPs to be used when AnyCast is enabled. When AnyCast " +
-								"is enabled this list cannot be empty. The IPs used for AnyCast MUST " +
+								"is enabled this set cannot be empty. The IPs used for AnyCast MUST " +
 								"NOT overlap the CIDR of `alkira_segment` resource associated with " +
 								"the service.",
-							Type:     schema.TypeList,
+							Type:     schema.TypeSet,
 							Optional: true,
 							Elem:     &schema.Schema{Type: schema.TypeString},
 						},
@@ -115,7 +123,7 @@ func resourceAlkiraInfoblox() *schema.Resource {
 								"have a configured Infoblox service in order to take advantage of " +
 								"this feature. It is NOT required that the `backup_cxps` should have " +
 								"a configured Infoblox service before it can be designated as a backup.",
-							Type:     schema.TypeList,
+							Type:     schema.TypeSet,
 							Optional: true,
 							Elem:     &schema.Schema{Type: schema.TypeString},
 						},
