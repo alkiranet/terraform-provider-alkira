@@ -2,6 +2,14 @@
 
 User-visible changes since the last release. Renamed to the release version when cut (e.g. `v1.6.0.md`).
 
+## Infoblox service — anycast `ips`/`backup_cxps` changed to sets (AK-79048)
+
+`ips` and `backup_cxps` inside `anycast` of `alkira_service_infoblox` are now `Set of String` instead of `List of String`. The API returns these values in a different order than configured. As ordered lists they re-hashed the anycast block, so every plan showed the block as removed and re-added. As sets, order no longer matters.
+
+A state migration (`SchemaVersion` 0 → 1) re-keys existing state from positional to set form on first refresh.
+
+**Impact:** Infoblox services that previously showed a perpetual no-op diff on `anycast` now plan clean. No HCL changes are required. The migration runs automatically. Set elements have no index, so an expression such as `one(alkira_service_infoblox.example.anycast).ips[0]` must become `tolist(one(alkira_service_infoblox.example.anycast).ips)[0]`.
+
 ## Infoblox service — an imported service plans cleanly (AK-78888)
 
 After `terraform import`, `alkira_service_infoblox` no longer plans an in-place change on every run for `shared_secret`, `grid_master.username`, `grid_master.password` and `instance.password` (and `instance.join_token`). The API returns only credential IDs, so these values are empty in state after an import. Their diff is now suppressed when the credential ID is in state, and an update after an import keeps the existing credentials. The new computed attribute `shared_secret_credential_id` holds the shared secret's credential ID.

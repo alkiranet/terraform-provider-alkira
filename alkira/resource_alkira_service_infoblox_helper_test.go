@@ -136,9 +136,11 @@ func TestExpandInfobloxAnycast(t *testing.T) {
 				},
 				[]interface{}{
 					map[string]interface{}{
-						"enabled":     true,
-						"ips":         []interface{}{"192.168.1.10", "192.168.1.11"},
-						"backup_cxps": []interface{}{"cxp1", "cxp2"},
+						"enabled": true,
+						"ips": schema.NewSet(schema.HashString,
+							[]interface{}{"192.168.1.10", "192.168.1.11"}),
+						"backup_cxps": schema.NewSet(schema.HashString,
+							[]interface{}{"cxp1", "cxp2"}),
 					},
 				},
 			),
@@ -201,6 +203,13 @@ func TestExpandInfobloxAnycast(t *testing.T) {
 				}
 			} else {
 				assert.NoError(t, err)
+				// The ips and backup_cxps sets do not preserve order.
+				if tt.expected != nil && result != nil {
+					assert.Equal(t, tt.expected.Enabled, result.Enabled)
+					assert.ElementsMatch(t, tt.expected.Ips, result.Ips)
+					assert.ElementsMatch(t, tt.expected.BackupCxps, result.BackupCxps)
+					return
+				}
 				assert.Equal(t, tt.expected, result)
 			}
 		})
