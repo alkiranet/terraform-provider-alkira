@@ -2,6 +2,12 @@
 
 User-visible changes since the last release. Renamed to the release version when cut (e.g. `v1.6.0.md`).
 
+## Fortinet firewall — `flex_token` for POINT_BASED licenses (AK-79319)
+
+`alkira_service_fortinet` has a new sensitive instance argument, `flex_token`. The provider now creates each instance credential with the service's `license_scheme` and, for `POINT_BASED`, the flex token. Before this change, every instance credential was stored as `TERM_BASED` with no flex token, so a `POINT_BASED` FortiGate came up without a FortiFlex license.
+
+**Impact:** `BRING_YOUR_OWN` services with `license_scheme = "POINT_BASED"` now need `flex_token` on each instance. A `POINT_BASED` instance without it, or a `TERM_BASED` instance with it, fails before any credential is created. The token is sent only when the instance credential is created: on an existing instance, adding or changing `flex_token` does not update the credential. Recreate the instance for the change to take effect. `PAY_AS_YOU_GO` services are unchanged. No state migration is required.
+
 ## Infoblox service — an imported service plans cleanly (AK-78888)
 
 After `terraform import`, `alkira_service_infoblox` no longer plans an in-place change on every run for `shared_secret`, `grid_master.username`, `grid_master.password` and `instance.password` (and `instance.join_token`). The API returns only credential IDs, so these values are empty in state after an import. Their diff is now suppressed when the credential ID is in state, and an update after an import keeps the existing credentials. The new computed attribute `shared_secret_credential_id` holds the shared secret's credential ID.

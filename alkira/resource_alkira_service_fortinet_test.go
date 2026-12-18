@@ -330,7 +330,7 @@ func TestAlkiraServiceFortinetInstancesRead(t *testing.T) {
 	// is write-only on the API side and is carried forward from state, so it
 	// doubles as a check that the tracked instance is not rebuilt from scratch.
 	require.NoError(t, d.Set("instances", []interface{}{
-		map[string]interface{}{"id": 101, "name": "instance-1", "license_key": "key-1"},
+		map[string]interface{}{"id": 101, "name": "instance-1", "license_key": "key-1", "flex_token": "tok-1"},
 	}))
 
 	diags := resourceFortinetRead(context.Background(), d, client)
@@ -348,6 +348,8 @@ func TestAlkiraServiceFortinetInstancesRead(t *testing.T) {
 	require.Len(t, byName, 3, "instances should not be duplicated across the two walks")
 	assert.Equal(t, "key-1", byName["instance-1"]["license_key"],
 		"a tracked instance keeps the write-only license_key already in state")
+	assert.Equal(t, "tok-1", byName["instance-1"]["flex_token"],
+		"a tracked instance keeps the write-only flex_token already in state")
 	assert.Equal(t, 102, byName["instance-2"]["id"])
 	assert.Equal(t, 103, byName["instance-3"]["id"])
 }
