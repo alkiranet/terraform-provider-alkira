@@ -144,7 +144,17 @@ func resourceAlkiraServiceFortinet() *schema.Resource {
 							Sensitive: true,
 							Optional:  true,
 						},
-
+						"flex_token": {
+							Description: "The FortiFlex token of the Fortinet Firewall " +
+								"instance. Required when `license_type` is `BRING_YOUR_OWN` " +
+								"and `license_scheme` is `POINT_BASED`. Not allowed when " +
+								"`license_scheme` is `TERM_BASED`. The token is sent only " +
+								"when the instance credential is created. Changing it on an " +
+								"existing instance does not update the credential.",
+							Type:      schema.TypeString,
+							Sensitive: true,
+							Optional:  true,
+						},
 						"serial_number": {
 							Description: "The serial_number of the Fortinet Firewall instance. " +
 								"Required only when `license_type` is `BRING_YOUR_OWN.",
