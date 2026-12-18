@@ -37,6 +37,7 @@ func setInstance(d *schema.ResourceData, service *alkira.ServiceFortinet) {
 					"name":                  info.Name,
 					"license_key_file_path": instanceConfig["license_key_file_path"].(string),
 					"license_key":           instanceConfig["license_key"].(string),
+					"flex_token":            instanceConfig["flex_token"].(string),
 					"serial_number":         info.SerialNumber,
 				}
 
@@ -82,7 +83,7 @@ func setInstance(d *schema.ResourceData, service *alkira.ServiceFortinet) {
 }
 
 // expandFortinetInstances expand instance blocks to construct the request payload
-func expandFortinetInstances(licenseType string, in []interface{}, m interface{}) ([]alkira.FortinetInstance, error) {
+func expandFortinetInstances(licenseType string, scheme string, in []interface{}, m interface{}) ([]alkira.FortinetInstance, error) {
 	client := m.(*alkira.AlkiraClient)
 
 	if in == nil || len(in) == 0 {
@@ -90,11 +91,12 @@ func expandFortinetInstances(licenseType string, in []interface{}, m interface{}
 		return nil, errors.New("ERROR: Invalid fortinet instance input")
 	}
 
-	var licenseKeyPath string
-	var licenseKeyLiteral string
-
 	instances := make([]alkira.FortinetInstance, len(in))
 	for i, instance := range in {
+		var licenseKeyPath string
+		var licenseKeyLiteral string
+		var flexToken string
+
 		r := alkira.FortinetInstance{}
 		instanceCfg := instance.(map[string]interface{})
 
@@ -114,9 +116,12 @@ func expandFortinetInstances(licenseType string, in []interface{}, m interface{}
 		if v, ok := instanceCfg["license_key"].(string); ok {
 			licenseKeyLiteral = v
 		}
+		if v, ok := instanceCfg["flex_token"].(string); ok {
+			flexToken = v
+		}
 		if v, ok := instanceCfg["credential_id"].(string); ok {
 			if v == "" {
-				credentialId, err := createFortinetInstanceCredential(client, r.Name, licenseType, licenseKeyLiteral, licenseKeyPath)
+				credentialId, err := createFortinetInstanceCredential(client, r.Name, licenseType, scheme, licenseKeyLiteral, licenseKeyPath, flexToken)
 				if err != nil {
 					return nil, err
 				}
@@ -207,52 +212,73 @@ func updateFortinetCredential(d *schema.ResourceData, c *alkira.AlkiraClient) er
 // 	return c.DeleteCredential(id, alkira.CredentialTypeFortinet)
 // }
 
-// createFortinetInstanceCredential
-func createFortinetInstanceCredential(c *alkira.AlkiraClient, name string, licenseType string, licenseKey string, licenseKeyPath string) (string, error) {
+// buildFortinetInstanceCredential builds the instance credential payload.
+// It returns nil when the instance needs no credential (PAY_AS_YOU_GO
+// without a license key). For BRING_YOUR_OWN, the credential scheme comes
+// from the service license_scheme.
+func buildFortinetInstanceCredential(licenseType string, scheme string, licenseKey string, licenseKeyPath string, flexToken string) (*alkira.CredentialFortinetInstance, error) {
 
-	log.Printf("[INFO] Creating Fortinet Instance Credential")
+	if licenseType == "PAY_AS_YOU_GO" {
+		// Scheme and flex token apply to BRING_YOUR_OWN only
+		scheme = ""
+		flexToken = ""
 
-	// When license type is "PAY_AS_YOU_GO", license key is optional
-	if licenseKey == "" && licenseKeyPath == "" {
-		if licenseType == "PAY_AS_YOU_GO" {
-			return "", nil
+		if licenseKey == "" && licenseKeyPath == "" {
+			return nil, nil
 		}
-
-		return "", errors.New("either 'license_key' or 'license_key_file_path' must be provided")
+	} else if scheme == "POINT_BASED" {
+		if flexToken == "" {
+			return nil, errors.New("'flex_token' must be provided for each instance when 'license_scheme' is POINT_BASED")
+		}
+	} else if flexToken != "" {
+		return nil, errors.New("'flex_token' is only valid when 'license_scheme' is POINT_BASED")
 	}
 
-	// If the license_key is provided directly in the config, use it,
-	// otherwise, try to read it from the given license key file
-	if licenseKey == "" {
+	// A literal license_key takes precedence over license_key_file_path
+	if licenseKey == "" && licenseKeyPath != "" {
 		if _, err := os.Stat(licenseKeyPath); errors.Is(err, os.ErrNotExist) {
-			return "", fmt.Errorf("file not found at %s: %w", licenseKeyPath, err)
+			return nil, fmt.Errorf("file not found at %s: %w", licenseKeyPath, err)
 		}
 
 		b, err := os.ReadFile(licenseKeyPath)
 		if err != nil {
-			return "", err
+			return nil, err
 		}
 		licenseKey = string(b)
 
 		if licenseKey == "" {
-			return "", errors.New("'license_key' of 'service_fortinet_instance' is invalid")
+			return nil, errors.New("'license_key' of 'service_fortinet_instance' is invalid")
 		}
 	}
 
-	id, err := c.CreateCredential(
-		name+randomNameSuffix(),
-		alkira.CredentialTypeFortinetInstance,
-		alkira.CredentialFortinetInstance{
-			LicenseKey:  licenseKey,
-			LicenseType: licenseType,
-		},
-		0)
+	if scheme != "POINT_BASED" && licenseKey == "" {
+		return nil, errors.New("either 'license_key' or 'license_key_file_path' must be provided")
+	}
 
-	if err != nil {
+	return &alkira.CredentialFortinetInstance{
+		LicenseType: licenseType,
+		LicenseKey:  licenseKey,
+		Scheme:      scheme,
+		FlexToken:   flexToken,
+	}, nil
+}
+
+// createFortinetInstanceCredential creates the instance credential and
+// returns its ID, or "" when the instance needs no credential.
+func createFortinetInstanceCredential(c *alkira.AlkiraClient, name string, licenseType string, scheme string, licenseKey string, licenseKeyPath string, flexToken string) (string, error) {
+
+	log.Printf("[INFO] Creating Fortinet Instance Credential")
+
+	credential, err := buildFortinetInstanceCredential(licenseType, scheme, licenseKey, licenseKeyPath, flexToken)
+	if err != nil || credential == nil {
 		return "", err
 	}
 
-	return id, nil
+	return c.CreateCredential(
+		name+randomNameSuffix(),
+		alkira.CredentialTypeFortinetInstance,
+		*credential,
+		0)
 }
 
 // fortinetSegments holds the segment names a fortinet request needs.
@@ -303,6 +329,7 @@ func generateFortinetRequest(d *schema.ResourceData, m interface{}, segments *fo
 
 	instances, err := expandFortinetInstances(
 		d.Get("license_type").(string),
+		d.Get("license_scheme").(string),
 		d.Get("instances").([]interface{}),
 		m,
 	)
