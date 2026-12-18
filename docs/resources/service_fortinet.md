@@ -114,7 +114,7 @@ resource "alkira_service_fortinet" "flex" {
 
 Optional:
 
-- `flex_token` (String, Sensitive) The FortiFlex token of the Fortinet Firewall instance. Required when `license_type` is `BRING_YOUR_OWN` and `license_scheme` is `POINT_BASED`. Not allowed when `license_scheme` is `TERM_BASED`. The token is sent only when the instance credential is created. Changing it on an existing instance does not update the credential.
+- `flex_token` (String, Sensitive) The FortiFlex token of the Fortinet Firewall instance. Used only when `license_type` is `BRING_YOUR_OWN` and `license_scheme` is `POINT_BASED`, and required in that case. Not allowed for `BRING_YOUR_OWN` with `license_scheme` `TERM_BASED`. Ignored for `PAY_AS_YOU_GO`. The token is sent only when the instance credential is created. Changing it on an existing instance does not update the credential.
 - `license_key` (String, Sensitive) The Fortinet license key literal. You may copy and paste the contents of your license key here. You may also use terraform's built in `file` helper function as a literal input for `license_key`. Ex: `license_key = file('/path/to/license/file')`the `file` helper function will copy the contents of your file and place them as literal data into your configuration. 
 
 
