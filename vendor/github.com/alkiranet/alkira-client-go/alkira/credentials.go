@@ -128,7 +128,11 @@ type CredentialFortinet struct {
 
 type CredentialFortinetInstance struct {
 	LicenseType string `json:"licenseType"`
-	LicenseKey  string `json:"licenseKey"`
+	LicenseKey  string `json:"licenseKey,omitempty"`
+	// Scheme is TERM_BASED or POINT_BASED. The server defaults to TERM_BASED when it is empty.
+	Scheme string `json:"scheme,omitempty"`
+	// FlexToken is the FortiFlex token. It is required for a BRING_YOUR_OWN POINT_BASED license.
+	FlexToken string `json:"flexToken,omitempty"`
 }
 
 type CredentialFortinetSdwanInstance struct {
