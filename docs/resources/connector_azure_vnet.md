@@ -99,7 +99,7 @@ resource "alkira_connector_azure_vnet" "subnet" {
 
 ### VNET Peering Mode with Azure CXP
 
-When tenant has Azure VNET 3rd party support enabled, when using `connection_mode` of `VNET_PEERING` with an Azure CXP, it is recommended to fill in  `peering_gateway_cxp_id`:
+When using `connection_mode` of `VNET_PEERING`, `peering_gateway_cxp_id` is required:
 
 ```terraform
 resource "alkira_connector_azure_vnet" "peering" {
