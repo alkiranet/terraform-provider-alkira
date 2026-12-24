@@ -290,11 +290,11 @@ func expandInfobloxAnycast(in *schema.Set) (*alkira.InfobloxAnycast, error) {
 		if v, ok := cfg["enabled"].(bool); ok {
 			ia.Enabled = v
 		}
-		if v, ok := cfg["ips"].([]interface{}); ok {
-			ia.Ips = convertTypeListToStringList(v)
+		if v, ok := cfg["ips"].(*schema.Set); ok {
+			ia.Ips = convertTypeSetToStringList(v)
 		}
-		if v, ok := cfg["backup_cxps"].([]interface{}); ok {
-			ia.BackupCxps = convertTypeListToStringList(v)
+		if v, ok := cfg["backup_cxps"].(*schema.Set); ok {
+			ia.BackupCxps = convertTypeSetToStringList(v)
 		}
 	}
 	return ia, nil

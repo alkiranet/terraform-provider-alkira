@@ -458,6 +458,9 @@ func getBoolFromMap(m map[string]interface{}, key string) bool {
 
 func getStringSliceFromMap(m map[string]interface{}, key string) []string {
 	if val, ok := m[key]; ok {
+		if set, ok := val.(*schema.Set); ok {
+			val = set.List()
+		}
 		if list, ok := val.([]interface{}); ok {
 			result := make([]string, len(list))
 			for i, v := range list {
