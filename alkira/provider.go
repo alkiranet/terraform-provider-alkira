@@ -113,6 +113,7 @@ func Provider() *schema.Provider {
 			"alkira_credential_ssh_key_pair":                                     resourceAlkiraCredentialSshKeyPair(),
 			"alkira_service_f5_vserver_endpoint":                                 resourceAlkiraServiceF5vServerEndpoint(),
 			"alkira_flow_collector":                                              resourceAlkiraFlowCollector(),
+			"alkira_gcp_dedicated_interconnect":                                  resourceAlkiraGcpDedicatedInterconnect(),
 			"alkira_group":                                                       resourceAlkiraGroup(),
 			"alkira_group_user":                                                  resourceAlkiraGroupUser(),
 			"alkira_group_direct_inter_connector":                                resourceAlkiraDirectInterConnectorGroup(),

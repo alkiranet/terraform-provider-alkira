@@ -1,0 +1,32 @@
+---
+page_title: "{{.Name}} {{.Type}} - {{.ProviderName}}"
+subcategory: ""
+description: |-
+{{ .Description | plainmarkdown | trimspace | prefixlines "  " }}
+---
+
+# {{.Name}} ({{.Type}})
+
+{{ .Description | trimspace }}
+
+Changing any argument of an existing circuit fails the plan with
+`a GCP Dedicated Interconnect cannot be changed; delete it and order a new one`,
+and nothing is deleted. Destroy deletes the circuit, or cancels its order, and
+does not wait for it to disappear.
+
+The circuit and its connector need two applies, weeks apart. An
+`alkira_connector_gcp_interconnect` instance is accepted only when the circuit
+is `ACTIVE`, so apply the circuit first and add the connector once `state` is
+`ACTIVE`. An apply that holds both orders the circuit and fails on the connector.
+
+## Example Usage
+
+{{ tffile "examples/resources/alkira_gcp_dedicated_interconnect/resource.tf" }}
+
+{{ .SchemaMarkdown | trimspace }}
+
+## Import
+
+Import using the id of the circuit:
+
+{{ codefile "shell" "examples/resources/alkira_gcp_dedicated_interconnect/import.sh" }}
