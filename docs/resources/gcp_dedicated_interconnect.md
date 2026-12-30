@@ -50,7 +50,7 @@ resource "alkira_gcp_dedicated_interconnect" "example" {
 ### Read-Only
 
 - `availability_zone` (String) The zone of the facility.
-- `billing_starts_by` (Number) When Google starts billing for the circuit, in epoch milliseconds.
+- `billing_starts_by` (String) When Google starts billing for the circuit, in epoch milliseconds. Empty until Google has accepted the order.
 - `circuits` (List of Object) The physical links of the circuit, once Google has assigned the port. (see [below for nested schema](#nestedatt--circuits))
 - `failure_reason` (String) Why the circuit is `FAILED`.
 - `google_ip_address` (String) Google's address for its ping test of the link.

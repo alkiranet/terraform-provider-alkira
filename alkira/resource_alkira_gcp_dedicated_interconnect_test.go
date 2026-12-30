@@ -60,7 +60,7 @@ func TestGcpDedicatedInterconnectCreateSendsTheArgumentsAndDoesNotWait(t *testin
 	}
 	for k, v := range map[string]interface{}{"state": "ORDERED", "availability_zone": "zone1", "google_reference_id": "ref-1",
 		"circuits.0.google_circuit_id": "circuit-1", "circuits.0.google_demarc_id": "demarc-1",
-		"google_ip_address": "169.254.0.1/29", "peer_ip_address": "169.254.0.2/29", "billing_starts_by": 1769817600000} {
+		"google_ip_address": "169.254.0.1/29", "peer_ip_address": "169.254.0.2/29", "billing_starts_by": "1769817600000"} {
 		if d.Get(k) != v {
 			t.Errorf("%s = %v", k, d.Get(k))
 		}

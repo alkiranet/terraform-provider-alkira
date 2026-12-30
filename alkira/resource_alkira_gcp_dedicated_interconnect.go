@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strconv"
 
 	"github.com/alkiranet/alkira-client-go/alkira"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
@@ -47,7 +48,7 @@ func resourceAlkiraGcpDedicatedInterconnect() *schema.Resource {
 			}}},
 			"google_ip_address": {Type: schema.TypeString, Computed: true, Description: "Google's address for its ping test of the link."},
 			"peer_ip_address":   {Type: schema.TypeString, Computed: true, Description: "Your address for Google's ping test of the link."},
-			"billing_starts_by": {Type: schema.TypeInt, Computed: true, Description: "When Google starts billing for the circuit, in epoch milliseconds."},
+			"billing_starts_by": {Type: schema.TypeString, Computed: true, Description: "When Google starts billing for the circuit, in epoch milliseconds. Empty until Google has accepted the order."},
 		},
 	}
 }
@@ -72,12 +73,17 @@ func setGcpDedicatedInterconnect(d *schema.ResourceData, circuit *alkira.GcpDedi
 	if circuit.TestIps != nil {
 		testIps = *circuit.TestIps
 	}
+	// A string, because an int is 32 bits on the 386 and arm builds.
+	billingStartsBy := ""
+	if circuit.BillingStartsBy != 0 {
+		billingStartsBy = strconv.FormatInt(circuit.BillingStartsBy, 10)
+	}
 	for key, value := range map[string]interface{}{
 		"name": circuit.Name, "description": circuit.Description, "location": circuit.Location, "link_type": circuit.LinkType,
 		"customer_name": circuit.CustomerName, "noc_contact_email": circuit.NocContactEmail, "state": circuit.State,
 		"failure_reason": circuit.FailureReason, "availability_zone": circuit.AvailabilityZone,
 		"google_reference_id": circuit.GoogleReferenceId, "circuits": circuits, "google_ip_address": testIps.GoogleIpAddress,
-		"peer_ip_address": testIps.PeerIpAddress, "billing_starts_by": int(circuit.BillingStartsBy),
+		"peer_ip_address": testIps.PeerIpAddress, "billing_starts_by": billingStartsBy,
 	} {
 		if err := d.Set(key, value); err != nil {
 			return diag.FromErr(err)
