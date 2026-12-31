@@ -5,11 +5,16 @@ package alkira
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"strings"
+	"unicode/utf8"
 )
 
 const redactedValue = "[REDACTED]"
+
+// Longest response body, in bytes, that an error message carries.
+const maxErrorBodyBytes = 2048
 
 // Headers whose values are session or API secrets.
 var sensitiveHeaders = []string{"Authorization", "Proxy-Authorization", "Cookie", "Set-Cookie", "X-Api-Key"}
@@ -26,12 +31,15 @@ var sensitiveKeys = map[string]bool{
 	"activationkey":      true,
 	"accountkey":         true,
 	"privatekeyid":       true,
+	"activationcode":     true,
+	"configdata":         true,
 }
 
 // Substrings of a normalised JSON key that mark its value as secret.
 var sensitiveKeyParts = []string{
 	"password", "secret", "token", "privatekey", "presharedkey", "apikey",
 	"authkey", "authenticationkey", "authvalue", "authcode", "sharedkey",
+	"accesskey", "pinvalue",
 }
 
 // Suffixes that mark a key as a reference or a flag rather than the secret itself.
@@ -67,13 +75,24 @@ func redactHeaders(h http.Header) http.Header {
 }
 
 // redactBody returns a JSON body with the values of secret fields masked, for logs and
-// error messages. A body that is not JSON, or has nothing to mask, is returned unchanged.
+// error messages. A JSON body with nothing to mask is returned unchanged. A body that is
+// not a single valid JSON document cannot be masked field by field, so only its detected
+// content type and length are returned.
 func redactBody(data []byte) string {
+	if len(data) == 0 {
+		return ""
+	}
+
+	// json.Valid also rejects trailing data, which a single decoder pass accepts.
+	if !json.Valid(data) {
+		return fmt.Sprintf("[non-JSON body omitted: %s, %d bytes]", http.DetectContentType(data), len(data))
+	}
+
 	var v interface{}
 	decoder := json.NewDecoder(bytes.NewReader(data))
 	decoder.UseNumber()
 	if err := decoder.Decode(&v); err != nil {
-		return string(data)
+		return redactedValue
 	}
 
 	v, changed := redactValue(v)
@@ -88,6 +107,22 @@ func redactBody(data []byte) string {
 		return redactedValue
 	}
 	return strings.TrimSuffix(buf.String(), "\n")
+}
+
+// errorBody returns a response body for an error message: redacted, then capped at
+// maxErrorBodyBytes. Redaction comes first because a capped document no longer parses, so
+// the byte count in the truncation marker is the length of the redacted body.
+func errorBody(data []byte) string {
+	s := redactBody(data)
+	if len(s) <= maxErrorBodyBytes {
+		return s
+	}
+
+	cut := maxErrorBodyBytes
+	for cut > 0 && !utf8.RuneStart(s[cut]) {
+		cut--
+	}
+	return fmt.Sprintf("%s... [truncated, %d bytes total]", s[:cut], len(s))
 }
 
 func redactValue(v interface{}) (interface{}, bool) {
