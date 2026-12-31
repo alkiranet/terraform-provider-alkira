@@ -432,7 +432,7 @@ func (ac *AlkiraClient) get(uri string) ([]byte, string, error) {
 	logf("DEBUG", "client-get(%s): response body length: %d", requestId, len(data))
 
 	if response.StatusCode != 200 {
-		return nil, "", fmt.Errorf("client-get(%s): %d %s", requestId, response.StatusCode, redactBody(data))
+		return nil, "", fmt.Errorf("client-get(%s): %d %s", requestId, response.StatusCode, errorBody(data))
 	}
 
 	//
@@ -472,7 +472,7 @@ func (ac *AlkiraClient) getByName(uri string) ([]byte, string, error) {
 	logf("DEBUG", "client-get(%s): response body length: %d", requestId, len(data))
 
 	if response.StatusCode != 200 {
-		return nil, "", fmt.Errorf("client-get-by-name(%s): %d %s", requestId, response.StatusCode, redactBody(data))
+		return nil, "", fmt.Errorf("client-get-by-name(%s): %d %s", requestId, response.StatusCode, errorBody(data))
 	}
 
 	//
@@ -599,7 +599,7 @@ func (ac *AlkiraClient) create(uri string, body []byte, provision bool) ([]byte,
 	logf("DEBUG", "client-create(%s): response body length: %d", requestId, len(data))
 
 	if response.StatusCode != 201 && response.StatusCode != 200 && response.StatusCode != 202 {
-		return nil, "", fmt.Errorf("client-create(%s): %d %s", requestId, response.StatusCode, redactBody(data)), nil, nil
+		return nil, "", fmt.Errorf("client-create(%s): %d %s", requestId, response.StatusCode, errorBody(data)), nil, nil
 	}
 
 	// Handle validation if enabled and response is 202
@@ -741,7 +741,7 @@ func (ac *AlkiraClient) delete(uri string, provision bool) (string, error, error
 			return "", nil, nil, nil
 		}
 
-		return "", fmt.Errorf("client-delete(%s): %d %s", requestId, response.StatusCode, redactBody(data)), nil, nil
+		return "", fmt.Errorf("client-delete(%s): %d %s", requestId, response.StatusCode, errorBody(data)), nil, nil
 	}
 
 	// If provision is enabled, wait for provision to finish and
@@ -854,7 +854,7 @@ func (ac *AlkiraClient) update(uri string, body []byte, provision bool) (string,
 	logf("DEBUG", "client-update(%s): response body length: %d", requestId, len(data))
 
 	if response.StatusCode != 200 && response.StatusCode != 202 {
-		return "", fmt.Errorf("client-update(%s): %d %s", requestId, response.StatusCode, redactBody(data)), nil, nil
+		return "", fmt.Errorf("client-update(%s): %d %s", requestId, response.StatusCode, errorBody(data)), nil, nil
 	}
 
 	// Handle validation if enabled and response is 202

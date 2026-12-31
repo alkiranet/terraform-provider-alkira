@@ -22,15 +22,16 @@ type ConnectorGcpInterconnect struct {
 }
 
 type ConnectorGcpInterconnectInstance struct {
-	Name                      string                                  `json:"name"`
-	GcpEdgeAvailabilityDomain string                                  `json:"gcpEdgeAvailabilityDomain"`
-	BgpAuthKeyAlkira          string                                  `json:"bgpAuthKeyAlkira,omitempty"`
-	GatewayMacAddress         string                                  `json:"gatewayMacAddress,omitempty"`
-	SegmentOptions            []ConnectorGcpInterconnectSegmentOption `json:"segmentOptions"`
-	Id                        int                                     `json:"id,omitempty"` // RESPONSE ONLY
-	CustomerAsn               int                                     `json:"customerAsn"`
-	LocalAsn                  string                                  `json:"localAsn,omitempty"`
-	Vni                       int                                     `json:"vni,omitempty"`
+	Name                       string                                  `json:"name"`
+	GcpEdgeAvailabilityDomain  string                                  `json:"gcpEdgeAvailabilityDomain,omitempty"`  // set for a Partner instance only
+	GcpDedicatedInterconnectId int                                     `json:"gcpDedicatedInterconnectId,omitempty"` // set for a Dedicated instance only: the id of a GcpDedicatedInterconnect
+	BgpAuthKeyAlkira           string                                  `json:"bgpAuthKeyAlkira,omitempty"`
+	GatewayMacAddress          string                                  `json:"gatewayMacAddress,omitempty"`
+	SegmentOptions             []ConnectorGcpInterconnectSegmentOption `json:"segmentOptions"`
+	Id                         int                                     `json:"id,omitempty"` // RESPONSE ONLY
+	CustomerAsn                int                                     `json:"customerAsn"`
+	LocalAsn                   string                                  `json:"localAsn,omitempty"`
+	Vni                        int                                     `json:"vni,omitempty"`
 }
 
 type ConnectorGcpInterconnectSegmentOption struct {
